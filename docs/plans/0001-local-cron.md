@@ -20,13 +20,14 @@ persistence and networking.
 
 - [x] 1. Create the Cargo project. *Rust: crates, modules, tests.*
 - [x] 2. Model and parse a cron expression. *Rust: structs, enums, `Result`, `FromStr`.*
-- [ ] 3. Compute the next run after a given time. *Rust: borrowing, iterators, external crates.*
+- [x] 3. Compute the next run after a given time. *Rust: borrowing, iterators, external crates.*
 - [ ] 4. Load jobs from a file. *Rust: ownership, `String` and `&str`, error conversion.*
 - [ ] 5. Run due jobs as processes. *Rust: `std::process`, threads.*
 
 ## Semantics to get right
 
 - When day of month and day of week are both restricted, a job runs if **either** matches.
+  A field that covers every value, such as `*` or `1-31`, is not restricted.
 - Both `0` and `7` mean Sunday.
 - An expression that never matches, such as `0 0 31 2 *`, must not loop forever.
 

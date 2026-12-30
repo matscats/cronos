@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: target design. Only cron expression parsing is implemented so far.
+> Status: target design. So far, only cron expression parsing and next-run calculation are implemented.
 
 ## Overview
 

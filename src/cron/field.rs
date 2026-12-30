@@ -64,6 +64,19 @@ impl Field {
 
         Ok(Self { values })
     }
+
+    pub(super) fn contains(&self, value: u32) -> bool {
+        self.values.contains(&value)
+    }
+
+    pub(super) fn iter(&self) -> impl Iterator<Item = u32> {
+        self.values.iter().copied()
+    }
+
+    pub(super) fn is_restricted(&self, kind: FieldKind) -> bool {
+        let (min, max) = kind.bounds();
+        (min..=max).any(|value| !self.contains(kind.normalize(value)))
+    }
 }
 
 fn parse_item(item: &str, kind: FieldKind) -> Result<Vec<u32>, FieldError> {
