@@ -54,7 +54,7 @@ outcome through a channel, and the main thread waits on that channel instead of 
 ## Steps
 
 - [x] 1. Append to the WAL and recover from it. *Rust: files, `Read` and `Write`, `Drop`.*
-- [ ] 2. Model launch events and history. *Rust: enums with serde, `HashMap`.*
+- [x] 2. Model launch events and history. *Rust: enums with serde, `HashMap`.*
 - [ ] 3. Report outcomes through a channel. *Rust: `mpsc`, ownership between threads.*
 - [ ] 4. Record launches and recover on startup.
 - [ ] 5. Add end-to-end tests that kill and restart Cronos.
