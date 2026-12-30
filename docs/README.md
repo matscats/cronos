@@ -1,0 +1,40 @@
+# Cronos documentation
+
+Cronos is a distributed cron service written in Rust, built to learn the language.
+It is inspired by [Distributed Periodic Scheduling with Cron](https://sre.google/sre-book/distributed-periodic-scheduling/).
+
+## Document types
+
+| Document | Question it answers | When it changes |
+|---|---|---|
+| [Architecture](architecture.md) | How does the system work? | Whenever the design changes |
+| [ADRs](adr/) | Why did we decide this? | Never rewritten; superseded by a new ADR |
+| [Plans](plans/) | What are we building now? | During the phase, then frozen |
+
+## Workflow
+
+1. Write the plan for the next phase only. Later phases stay as one line in the roadmap.
+2. Record an ADR when a decision is costly to reverse or has real alternatives.
+3. Implement the plan, checking off its steps.
+4. When the acceptance criteria pass, update the architecture, fill in "What we learned" and mark the plan `Done`.
+
+Plan statuses: `Draft`, `In progress`, `Done`.
+ADR statuses: `Proposed`, `Accepted`, `Superseded by NNNN`.
+
+## Roadmap
+
+| Phase | Goal | Plan |
+|---|---|---|
+| 1 | Local cron: parse, schedule and run jobs | [0001](plans/0001-local-cron.md) |
+| 2 | Persistence: write-ahead log and crash recovery | |
+| 3 | Raft leader election, inside a deterministic simulator | |
+| 4 | Raft log replication | |
+| 5 | Networking with Tokio | |
+| 6 | Replicated cron with failover | |
+| 7 | Extras: snapshots, `?` load spreading, metrics, chaos tests | |
+
+## Decisions
+
+- [0001: Use Raft for consensus](adr/0001-use-raft.md)
+- [0002: Keep the consensus core free of I/O](adr/0002-pure-consensus-core.md)
+- [0003: Separate pure modules and connect them at the edge](adr/0003-module-boundaries.md)

@@ -1,0 +1,42 @@
+# Plan 0001: Local cron
+
+- Status: In progress
+- Phase: 1
+
+## Goal
+
+A single-process program that reads cron jobs from a file and runs them on time.
+
+## Scope
+
+- Five fields: minute, hour, day of month, month, day of week.
+- Syntax: `*`, values, ranges (`1-5`), lists (`1,3,5`) and steps (`*/15`, `10-30/5`).
+- Times are in UTC.
+
+Not included: month and weekday names, `@daily` style aliases, `?`, time zones,
+persistence and networking.
+
+## Steps
+
+- [x] 1. Create the Cargo project. *Rust: crates, modules, tests.*
+- [x] 2. Model and parse a cron expression. *Rust: structs, enums, `Result`, `FromStr`.*
+- [ ] 3. Compute the next run after a given time. *Rust: borrowing, iterators, external crates.*
+- [ ] 4. Load jobs from a file. *Rust: ownership, `String` and `&str`, error conversion.*
+- [ ] 5. Run due jobs as processes. *Rust: `std::process`, threads.*
+
+## Semantics to get right
+
+- When day of month and day of week are both restricted, a job runs if **either** matches.
+- Both `0` and `7` mean Sunday.
+- An expression that never matches, such as `0 0 31 2 *`, must not loop forever.
+
+## Acceptance criteria
+
+- Valid and invalid expressions are covered by tests, and errors name the bad field.
+- Next-run tests cover month ends, leap years and year changes.
+- A job scheduled with `* * * * *` runs once per minute.
+- `cargo test` and `cargo clippy` pass without warnings.
+
+## What we learned
+
+To be filled in when the phase is done.
