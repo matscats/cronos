@@ -21,6 +21,17 @@ It is inspired by [Distributed Periodic Scheduling with Cron](https://sre.google
 Plan statuses: `Draft`, `In progress`, `Done`.
 ADR statuses: `Proposed`, `Accepted`, `Superseded by NNNN`.
 
+## Tests
+
+- **Unit tests** live next to the code they test.
+- **End-to-end tests** live in `tests/e2e` and run the real program.
+
+```sh
+cargo test                              # everything except slow tests
+cargo test --test e2e -- --ignored      # slow tests, up to one minute
+cargo run -- tests/e2e/fixtures/heartbeat.toml
+```
+
 ## Roadmap
 
 | Phase | Goal | Plan |

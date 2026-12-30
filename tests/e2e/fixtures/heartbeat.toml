@@ -1,0 +1,4 @@
+[[jobs]]
+name = "heartbeat"
+schedule = "* * * * *"
+command = ["echo", "still alive"]

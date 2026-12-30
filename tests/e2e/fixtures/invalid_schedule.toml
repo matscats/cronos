@@ -1,0 +1,4 @@
+[[jobs]]
+name = "report"
+schedule = "0 99 * * *"
+command = ["echo", "report"]

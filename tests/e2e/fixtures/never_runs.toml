@@ -1,0 +1,4 @@
+[[jobs]]
+name = "february-31"
+schedule = "0 0 31 2 *"
+command = ["echo", "impossible"]
