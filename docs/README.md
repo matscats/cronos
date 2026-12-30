@@ -37,7 +37,7 @@ cargo run -- tests/e2e/fixtures/heartbeat.toml
 | Phase | Goal | Plan |
 |---|---|---|
 | 1 | Local cron: parse, schedule and run jobs | [0001](plans/0001-local-cron.md) |
-| 2 | Persistence: write-ahead log and crash recovery | |
+| 2 | Persistence: write-ahead log and crash recovery | [0002](plans/0002-persistence.md) |
 | 3 | Raft leader election, inside a deterministic simulator | |
 | 4 | Raft log replication | |
 | 5 | Networking with Tokio | |
@@ -50,3 +50,4 @@ cargo run -- tests/e2e/fixtures/heartbeat.toml
 - [0002: Keep the consensus core free of I/O](adr/0002-pure-consensus-core.md)
 - [0003: Separate pure modules and connect them at the edge](adr/0003-module-boundaries.md)
 - [0004: Define jobs in a TOML file](adr/0004-jobs-in-toml.md)
+- [0005: Store the WAL as checksummed lines of text](adr/0005-text-wal.md)
