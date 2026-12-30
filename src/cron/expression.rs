@@ -45,8 +45,7 @@ impl CronExpression {
     }
 
     fn restricts_both_days(&self) -> bool {
-        self.day_of_month.is_restricted(FieldKind::DayOfMonth)
-            && self.day_of_week.is_restricted(FieldKind::DayOfWeek)
+        self.day_of_month.is_restricted() && self.day_of_week.is_restricted()
     }
 
     fn runs_on(&self, date: NaiveDate) -> impl Iterator<Item = DateTime<Utc>> {

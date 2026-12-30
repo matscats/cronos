@@ -46,6 +46,7 @@ impl fmt::Display for FieldKind {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Field {
+    kind: FieldKind,
     values: BTreeSet<u32>,
 }
 
@@ -62,7 +63,7 @@ impl Field {
             .map(|value| kind.normalize(value))
             .collect();
 
-        Ok(Self { values })
+        Ok(Self { kind, values })
     }
 
     pub(super) fn contains(&self, value: u32) -> bool {
@@ -73,9 +74,9 @@ impl Field {
         self.values.iter().copied()
     }
 
-    pub(super) fn is_restricted(&self, kind: FieldKind) -> bool {
-        let (min, max) = kind.bounds();
-        (min..=max).any(|value| !self.contains(kind.normalize(value)))
+    pub(super) fn is_restricted(&self) -> bool {
+        let (min, max) = self.kind.bounds();
+        (min..=max).any(|value| !self.contains(self.kind.normalize(value)))
     }
 }
 
