@@ -1,6 +1,6 @@
 # Plan 0001: Local cron
 
-- Status: In progress
+- Status: Done
 - Phase: 1
 
 ## Goal
@@ -22,7 +22,7 @@ persistence and networking.
 - [x] 2. Model and parse a cron expression. *Rust: structs, enums, `Result`, `FromStr`.*
 - [x] 3. Compute the next run after a given time. *Rust: borrowing, iterators, external crates.*
 - [x] 4. Load jobs from a file. *Rust: ownership, `String` and `&str`, error conversion.*
-- [ ] 5. Run due jobs as processes. *Rust: `std::process`, threads.*
+- [x] 5. Run due jobs as processes. *Rust: `std::process`, threads.*
 
 ## Semantics to get right
 
@@ -30,6 +30,8 @@ persistence and networking.
   A field that covers every value, such as `*` or `1-31`, is not restricted.
 - Both `0` and `7` mean Sunday.
 - An expression that never matches, such as `0 0 31 2 *`, must not loop forever.
+- A job may start again while its previous run is still going.
+- A run that is at least one minute late, for example after the computer sleeps, is skipped.
 
 ## Acceptance criteria
 
@@ -40,4 +42,8 @@ persistence and networking.
 
 ## What we learned
 
-To be filled in when the phase is done.
+- Private fields plus a fallible constructor keep invalid values from existing.
+- Iterators are lazy, so searching for the next run stops at the first match.
+- Passing the current time as a parameter makes time-dependent code easy to test.
+- A closure that outlives its function, such as a thread, must own its data (`move`).
+- Waiting in short sleeps lets the program notice a suspended computer or a changed clock.

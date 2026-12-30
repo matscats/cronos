@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: target design. So far, only next-run calculation and job loading are implemented.
+> Status: target design. So far, Cronos is a single-process cron, without persistence, consensus or networking.
 
 ## Overview
 

@@ -1,9 +1,15 @@
 use std::error::Error;
 use std::fs;
 use std::process::ExitCode;
+use std::thread;
+use std::time::Duration;
 
-use chrono::Utc;
+use chrono::{DateTime, Utc};
+use cronos::executor::execute;
 use cronos::job::{Job, Jobs};
+use cronos::scheduler::Scheduler;
+
+const CLOCK_CHECK_INTERVAL: Duration = Duration::from_secs(1);
 
 fn main() -> ExitCode {
     let Some(path) = std::env::args().nth(1) else {
@@ -24,14 +30,47 @@ fn run(path: &str) -> Result<(), Box<dyn Error>> {
     let text = fs::read_to_string(path).map_err(|error| format!("cannot read {path}: {error}"))?;
     let jobs: Jobs = text.parse()?;
 
-    jobs.iter().for_each(print_next_run);
+    run_scheduler(&Scheduler::new(jobs));
 
-    Ok(())
+    Err("no job will ever run".into())
 }
 
-fn print_next_run(job: &Job) {
-    match job.schedule().next_after(Utc::now()) {
-        Some(run) => println!("{}: {run}", job.name()),
-        None => println!("{}: never runs", job.name()),
+fn run_scheduler(scheduler: &Scheduler) {
+    let mut after = Utc::now();
+
+    while let Some(due) = scheduler.next_after(after) {
+        sleep_until(due.time());
+
+        let now = Utc::now();
+        if due.is_missed(now) {
+            due.iter().for_each(|job| log(job, "missed, skipping"));
+            after = now;
+            continue;
+        }
+
+        due.iter().cloned().for_each(launch);
+        after = due.time();
     }
+}
+
+// Short sleeps notice when the computer was suspended or its clock changed.
+fn sleep_until(time: DateTime<Utc>) {
+    while let Ok(remaining) = (time - Utc::now()).to_std() {
+        thread::sleep(remaining.min(CLOCK_CHECK_INTERVAL));
+    }
+}
+
+fn launch(job: Job) {
+    thread::spawn(move || {
+        log(&job, "starting");
+
+        match execute(&job) {
+            Ok(status) => log(&job, &format!("finished, {status}")),
+            Err(error) => log(&job, &format!("could not start: {error}")),
+        }
+    });
+}
+
+fn log(job: &Job, message: &str) {
+    println!("{} {}: {message}", Utc::now().format("%F %T"), job.name());
 }
