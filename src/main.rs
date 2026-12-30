@@ -58,7 +58,6 @@ fn run_scheduler(scheduler: &Scheduler) {
     }
 }
 
-// Short sleeps notice when the computer was suspended or its clock changed.
 fn sleep_until(time: DateTime<Utc>) {
     while let Ok(remaining) = (time - Utc::now()).to_std() {
         thread::sleep(remaining.min(CLOCK_CHECK_INTERVAL));

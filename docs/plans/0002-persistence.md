@@ -46,14 +46,14 @@ outcome through a channel, and the main thread waits on that channel instead of 
   `Finished` with outcome `Unknown`, and not repeated.
 - Times missed while Cronos was off are skipped.
 - A job only starts at a time later than its last recorded launch, even if the clock goes back.
-- An invalid record at the end of the WAL is an interrupted write: it is discarded.
-- An invalid record followed by others is corruption: Cronos refuses to start.
+- Text after the last line break of the WAL is an interrupted write: it is discarded.
+- An invalid record that ends with a line break is corruption: Cronos refuses to start.
 - If the WAL cannot be written, Cronos stops with an error instead of launching unrecorded jobs.
 - Two Cronos processes cannot use the same data directory.
 
 ## Steps
 
-- [ ] 1. Append to the WAL and recover from it. *Rust: files, `Read` and `Write`, `Drop`.*
+- [x] 1. Append to the WAL and recover from it. *Rust: files, `Read` and `Write`, `Drop`.*
 - [ ] 2. Model launch events and history. *Rust: enums with serde, `HashMap`.*
 - [ ] 3. Report outcomes through a channel. *Rust: `mpsc`, ownership between threads.*
 - [ ] 4. Record launches and recover on startup.

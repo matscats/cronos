@@ -32,3 +32,10 @@ Every append is flushed to disk before Cronos acts on it.
   and is discarded.
 - CRC32 detects accidents, not deliberate changes.
 - The file grows forever until snapshots arrive in phase 7.
+
+## Amendments
+
+- 2026-12-30: only text without a final line break counts as an interrupted write.
+  A damaged last record that still ends with a line break is corruption and prevents
+  startup. Otherwise, damage to the line break between the last two records would
+  silently discard both.
