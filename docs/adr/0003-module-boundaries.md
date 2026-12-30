@@ -34,3 +34,5 @@ between them without adding structure before it is useful.
   scheduling context, and neither may know about `raft`.
 - 2026-12-30: the future `cronos-cron` crate will be named `cronos-scheduling`,
   because it will contain `cron`, `job` and `scheduler`.
+- 2026-12-30: `JobsParser` is a deliberate exception to the two-implementations
+  rule for traits. It isolates the file format and lets us learn traits.

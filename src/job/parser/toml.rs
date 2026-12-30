@@ -1,8 +1,9 @@
-use std::str::FromStr;
-
 use serde::Deserialize;
 
-use super::{Job, JobError, Jobs, JobsError};
+use super::JobsParser;
+use crate::job::{Job, JobError, Jobs, JobsError};
+
+pub struct TomlParser;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -25,19 +26,18 @@ impl RawJob {
     }
 }
 
-impl FromStr for Jobs {
-    type Err = JobsError;
-
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+impl JobsParser for TomlParser {
+    fn parse(&self, text: &str) -> Result<Jobs, JobsError> {
         let raw: RawJobs = toml::from_str(text)
             .map_err(|error| JobsError::InvalidFormat(error.to_string().trim_end().to_string()))?;
+
         let jobs: Vec<Job> = raw
             .jobs
             .into_iter()
             .map(RawJob::into_job)
             .collect::<Result<_, _>>()?;
 
-        Self::new(jobs)
+        Jobs::new(jobs)
     }
 }
 
@@ -58,7 +58,7 @@ mod tests {
     }
 
     fn parse(text: &str) -> Result<Jobs, JobsError> {
-        text.parse()
+        TomlParser.parse(text)
     }
 
     fn error(text: &str) -> String {

@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use cronos::executor::execute;
-use cronos::job::{Job, Jobs};
+use cronos::job::{Job, Jobs, JobsParser, TomlParser};
 use cronos::scheduler::Scheduler;
 
 const CLOCK_CHECK_INTERVAL: Duration = Duration::from_secs(1);
@@ -27,12 +27,17 @@ fn main() -> ExitCode {
 }
 
 fn run(path: &str) -> Result<(), Box<dyn Error>> {
-    let text = fs::read_to_string(path).map_err(|error| format!("cannot read {path}: {error}"))?;
-    let jobs: Jobs = text.parse()?;
+    let jobs = load_jobs(path, &TomlParser)?;
 
     run_scheduler(&Scheduler::new(jobs));
 
     Err("no job will ever run".into())
+}
+
+fn load_jobs(path: &str, parser: &impl JobsParser) -> Result<Jobs, Box<dyn Error>> {
+    let text = fs::read_to_string(path).map_err(|error| format!("cannot read {path}: {error}"))?;
+
+    Ok(parser.parse(&text)?)
 }
 
 fn run_scheduler(scheduler: &Scheduler) {
