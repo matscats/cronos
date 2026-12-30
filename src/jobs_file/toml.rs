@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-use super::JobsParser;
+use super::{JobsFileError, JobsParser};
 use crate::job::{Job, JobError, Jobs, JobsError};
 
 pub struct TomlParser;
@@ -27,9 +27,10 @@ impl RawJob {
 }
 
 impl JobsParser for TomlParser {
-    fn parse(&self, text: &str) -> Result<Jobs, JobsError> {
-        let raw: RawJobs = toml::from_str(text)
-            .map_err(|error| JobsError::InvalidFormat(error.to_string().trim_end().to_string()))?;
+    fn parse(&self, text: &str) -> Result<Jobs, JobsFileError> {
+        let raw: RawJobs = toml::from_str(text).map_err(|error| {
+            JobsFileError::InvalidFormat(error.to_string().trim_end().to_string())
+        })?;
 
         let jobs: Vec<Job> = raw
             .jobs
@@ -37,7 +38,7 @@ impl JobsParser for TomlParser {
             .map(RawJob::into_job)
             .collect::<Result<_, _>>()?;
 
-        Jobs::new(jobs)
+        Ok(Jobs::new(jobs)?)
     }
 }
 
@@ -57,7 +58,7 @@ mod tests {
         format!("[[jobs]]\nname = '{name}'\nschedule = '{schedule}'\ncommand = {command}\n")
     }
 
-    fn parse(text: &str) -> Result<Jobs, JobsError> {
+    fn parse(text: &str) -> Result<Jobs, JobsFileError> {
         TomlParser.parse(text)
     }
 
@@ -120,7 +121,7 @@ mod tests {
 
         for text in ["", "not toml", "[[jobs]]\nname = 'backup'", &unknown_key] {
             assert!(
-                matches!(parse(text), Err(JobsError::InvalidFormat(_))),
+                matches!(parse(text), Err(JobsFileError::InvalidFormat(_))),
                 "unexpected result for '{text}'"
             );
         }

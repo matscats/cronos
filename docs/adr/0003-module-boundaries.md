@@ -36,3 +36,6 @@ between them without adding structure before it is useful.
   because it will contain `cron`, `job` and `scheduler`.
 - 2026-12-30: `JobsParser` is a deliberate exception to the two-implementations
   rule for traits. It isolates the file format and lets us learn traits.
+- 2026-12-30: reading the jobs file moved from `job` to `jobs_file`. The domain
+  modules are `cron`, `job`, `launch` and `scheduler`. The adapters are `jobs_file`,
+  `wal` and `executor`. Adapters may depend on the domain, never the reverse.

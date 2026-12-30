@@ -6,7 +6,8 @@ use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use cronos::executor::execute;
-use cronos::job::{Job, Jobs, JobsParser, TomlParser};
+use cronos::job::{Job, Jobs};
+use cronos::jobs_file::{JobsParser, TomlParser};
 use cronos::scheduler::Scheduler;
 
 const CLOCK_CHECK_INTERVAL: Duration = Duration::from_secs(1);
