@@ -21,7 +21,7 @@ persistence and networking.
 - [x] 1. Create the Cargo project. *Rust: crates, modules, tests.*
 - [x] 2. Model and parse a cron expression. *Rust: structs, enums, `Result`, `FromStr`.*
 - [x] 3. Compute the next run after a given time. *Rust: borrowing, iterators, external crates.*
-- [ ] 4. Load jobs from a file. *Rust: ownership, `String` and `&str`, error conversion.*
+- [x] 4. Load jobs from a file. *Rust: ownership, `String` and `&str`, error conversion.*
 - [ ] 5. Run due jobs as processes. *Rust: `std::process`, threads.*
 
 ## Semantics to get right

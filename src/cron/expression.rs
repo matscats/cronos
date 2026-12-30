@@ -3,7 +3,7 @@ use std::str::FromStr;
 use chrono::{DateTime, Datelike, NaiveDate, Utc};
 
 use super::field::Field;
-use super::{FieldKind, ParseError};
+use super::{CronError, FieldKind};
 
 const MAX_SEARCH_DAYS: usize = 8 * 366;
 
@@ -59,12 +59,12 @@ impl CronExpression {
 }
 
 impl FromStr for CronExpression {
-    type Err = ParseError;
+    type Err = CronError;
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
         let parts: Vec<&str> = text.split_whitespace().collect();
         let [minute, hour, day_of_month, month, day_of_week] = parts[..] else {
-            return Err(ParseError::WrongFieldCount { found: parts.len() });
+            return Err(CronError::WrongFieldCount { found: parts.len() });
         };
 
         Ok(Self {
@@ -77,15 +77,15 @@ impl FromStr for CronExpression {
     }
 }
 
-fn parse_field(text: &str, field: FieldKind) -> Result<Field, ParseError> {
-    Field::parse(text, field).map_err(|reason| ParseError::InvalidField { field, reason })
+fn parse_field(text: &str, field: FieldKind) -> Result<Field, CronError> {
+    Field::parse(text, field).map_err(|reason| CronError::InvalidField { field, reason })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn parse(text: &str) -> Result<CronExpression, ParseError> {
+    fn parse(text: &str) -> Result<CronExpression, CronError> {
         text.parse()
     }
 
@@ -146,7 +146,7 @@ mod tests {
     #[test]
     fn requires_five_fields() {
         for (text, found) in [("", 0), ("* * * *", 4), ("* * * * * *", 6)] {
-            assert_eq!(parse(text), Err(ParseError::WrongFieldCount { found }));
+            assert_eq!(parse(text), Err(CronError::WrongFieldCount { found }));
         }
     }
 

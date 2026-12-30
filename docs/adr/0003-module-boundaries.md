@@ -27,3 +27,8 @@ between them without adding structure before it is useful.
 
 - Until phase 3, only discipline and review keep `cron` independent of other modules.
 - After the split, Cargo rejects circular and undeclared dependencies.
+
+## Amendments
+
+- 2026-12-30: `job` depends on `cron`, never the reverse. Both belong to the
+  scheduling context, and neither may know about `raft`.

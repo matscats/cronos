@@ -1,22 +1,18 @@
-use std::iter;
+use std::error::Error;
+use std::fs;
 use std::process::ExitCode;
 
 use chrono::Utc;
-use cronos::cron::CronExpression;
-
-const PREVIEW_RUNS: usize = 5;
+use cronos::job::{Job, Jobs};
 
 fn main() -> ExitCode {
-    let Some(text) = std::env::args().nth(1) else {
-        eprintln!("usage: cronos \"<cron expression>\"");
+    let Some(path) = std::env::args().nth(1) else {
+        eprintln!("usage: cronos <jobs file>");
         return ExitCode::FAILURE;
     };
 
-    match text.parse::<CronExpression>() {
-        Ok(expression) => {
-            print_next_runs(&expression);
-            ExitCode::SUCCESS
-        }
+    match run(&path) {
+        Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("error: {error}");
             ExitCode::FAILURE
@@ -24,13 +20,18 @@ fn main() -> ExitCode {
     }
 }
 
-fn print_next_runs(expression: &CronExpression) {
-    let Some(first) = expression.next_after(Utc::now()) else {
-        println!("this expression never runs");
-        return;
-    };
+fn run(path: &str) -> Result<(), Box<dyn Error>> {
+    let text = fs::read_to_string(path).map_err(|error| format!("cannot read {path}: {error}"))?;
+    let jobs: Jobs = text.parse()?;
 
-    iter::successors(Some(first), |run| expression.next_after(*run))
-        .take(PREVIEW_RUNS)
-        .for_each(|run| println!("{run}"));
+    jobs.iter().for_each(print_next_run);
+
+    Ok(())
+}
+
+fn print_next_run(job: &Job) {
+    match job.schedule().next_after(Utc::now()) {
+        Some(run) => println!("{}: {run}", job.name()),
+        None => println!("{}: never runs", job.name()),
+    }
 }

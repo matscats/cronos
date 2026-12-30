@@ -4,7 +4,7 @@ use std::fmt;
 use super::FieldKind;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ParseError {
+pub enum CronError {
     WrongFieldCount {
         found: usize,
     },
@@ -23,7 +23,7 @@ pub enum FieldError {
     StepWithoutRange,
 }
 
-impl fmt::Display for ParseError {
+impl fmt::Display for CronError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::WrongFieldCount { found } => write!(f, "expected 5 fields, found {found}"),
@@ -48,5 +48,5 @@ impl fmt::Display for FieldError {
     }
 }
 
-impl Error for ParseError {}
+impl Error for CronError {}
 impl Error for FieldError {}

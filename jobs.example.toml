@@ -1,0 +1,9 @@
+[[jobs]]
+name = "heartbeat"
+schedule = "* * * * *"
+command = ["echo", "still alive"]
+
+[[jobs]]
+name = "weekday-report"
+schedule = "0 9 * * 1-5"
+command = ["echo", "report"]

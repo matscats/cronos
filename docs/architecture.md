@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: target design. So far, only cron expression parsing and next-run calculation are implemented.
+> Status: target design. So far, only next-run calculation and job loading are implemented.
 
 ## Overview
 
@@ -19,6 +19,7 @@ clock --> | scheduler --> Raft core --> log  | <--> other nodes
 
 ## Components
 
+- **Jobs**: what to run and when, loaded from a file. See [ADR 0004](adr/0004-jobs-in-toml.md).
 - **Scheduler**: computes when each job is due.
 - **Raft core**: orders commands across nodes. Pure state machine, see [ADR 0002](adr/0002-pure-consensus-core.md).
 - **Storage**: persists the Raft term, vote and log.

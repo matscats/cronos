@@ -8,7 +8,7 @@ It is inspired by [Distributed Periodic Scheduling with Cron](https://sre.google
 | Document | Question it answers | When it changes |
 |---|---|---|
 | [Architecture](architecture.md) | How does the system work? | Whenever the design changes |
-| [ADRs](adr/) | Why did we decide this? | Never rewritten; superseded by a new ADR |
+| [ADRs](adr/) | Why did we decide this? | Never rewritten; amended with a dated note or superseded by a new ADR |
 | [Plans](plans/) | What are we building now? | During the phase, then frozen |
 
 ## Workflow
@@ -38,3 +38,4 @@ ADR statuses: `Proposed`, `Accepted`, `Superseded by NNNN`.
 - [0001: Use Raft for consensus](adr/0001-use-raft.md)
 - [0002: Keep the consensus core free of I/O](adr/0002-pure-consensus-core.md)
 - [0003: Separate pure modules and connect them at the edge](adr/0003-module-boundaries.md)
+- [0004: Define jobs in a TOML file](adr/0004-jobs-in-toml.md)
