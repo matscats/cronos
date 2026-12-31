@@ -1,0 +1,4 @@
+[[jobs]]
+name = "slow"
+schedule = "* * * * *"
+command = ["sleep", "5"]

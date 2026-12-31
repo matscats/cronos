@@ -1,18 +1,21 @@
 use std::error::Error;
+use std::path::Path;
 use std::process::ExitCode;
 
 use cronos::daemon::Daemon;
 use cronos::jobs_file::{TomlParser, load_jobs};
+use cronos::launch_log::LaunchLog;
 use cronos::scheduler::Scheduler;
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    let Some(path) = std::env::args().nth(1) else {
-        eprintln!("usage: cronos <jobs file>");
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let [jobs_file, data_directory] = args.as_slice() else {
+        eprintln!("usage: cronos <jobs file> <data directory>");
         return ExitCode::FAILURE;
     };
 
-    match run(&path).await {
+    match run(jobs_file, Path::new(data_directory)).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("error: {error}");
@@ -21,8 +24,9 @@ async fn main() -> ExitCode {
     }
 }
 
-async fn run(path: &str) -> Result<(), Box<dyn Error>> {
-    let jobs = load_jobs(path, &TomlParser)?;
+async fn run(jobs_file: &str, data_directory: &Path) -> Result<(), Box<dyn Error>> {
+    let scheduler = Scheduler::new(load_jobs(jobs_file, &TomlParser)?);
+    let launch_log = LaunchLog::open(data_directory)?;
 
-    Ok(Daemon::new(Scheduler::new(jobs)).run().await?)
+    Ok(Daemon::new(scheduler, launch_log).run().await?)
 }

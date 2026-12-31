@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: target design. So far, Cronos is a single-process cron, without persistence, consensus or networking.
+> Status: target design. So far, Cronos is a single-process cron with persistence, but without consensus or networking.
 
 ## Overview
 
@@ -22,7 +22,9 @@ clock --> | scheduler --> Raft core --> log  | <--> other nodes
 - **Jobs**: what to run and when, loaded from a file. See [ADR 0004](adr/0004-jobs-in-toml.md).
 - **Scheduler**: computes when each job is due.
 - **Raft core**: orders commands across nodes. Pure state machine, see [ADR 0002](adr/0002-pure-consensus-core.md).
-- **Storage**: persists the Raft term, vote and log.
+- **Storage**: persists data in a write-ahead log, see [ADR 0005](adr/0005-text-wal.md).
+  Today it holds launch events; later, also the Raft term, vote and log.
+- **Daemon**: runs the main loop and coordinates the other components.
 - **Executor**: runs a job as an operating system process.
 
 Module boundaries are described in [ADR 0003](adr/0003-module-boundaries.md).

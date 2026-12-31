@@ -1,6 +1,6 @@
 # Plan 0002: Persistence
 
-- Status: In progress
+- Status: Done
 - Phase: 2
 
 ## Goal
@@ -18,10 +18,10 @@ Not included: compaction and snapshots (phase 7), retries, and a command to quer
 ## Design
 
 ```text
-main --> wal         durable lines of text; knows nothing about jobs
-     --> launch      launch events and the history built from them; pure
-     --> scheduler   unchanged
-     --> executor    unchanged
+daemon --> launch_log --> wal      durable lines of text; knows nothing about jobs
+                      --> launch   launch events and the history built from them; pure
+       --> scheduler
+       --> executor
 ```
 
 ### Events
@@ -57,8 +57,8 @@ at the same time. See [ADR 0006](../adr/0006-use-tokio.md).
 - [x] 1. Append to the WAL and recover from it. *Rust: files, `Read` and `Write`, `Drop`.*
 - [x] 2. Model launch events and history. *Rust: enums with serde, `HashMap`.*
 - [x] 3. Move to Tokio and return outcomes to the main task. *Rust: `async`, `select!`, `JoinSet`.*
-- [ ] 4. Record launches and recover on startup.
-- [ ] 5. Add end-to-end tests that kill and restart Cronos.
+- [x] 4. Record launches and recover on startup.
+- [x] 5. Add end-to-end tests that kill and restart Cronos.
 
 ## Acceptance criteria
 
@@ -71,4 +71,8 @@ at the same time. See [ADR 0006](../adr/0006-use-tokio.md).
 
 ## What we learned
 
-To be filled in when the phase is done.
+- A write is only safe after the disk confirms it, so `Started` is flushed before the job runs.
+- Testing a cut at every byte and a change in every bit covers failures we would not think of.
+- A struct that borrows needs a lifetime; a struct that owns its data does not.
+- `select!` waits for the clock and for running jobs without blocking on either.
+- A job is a separate process, so a heavy one does not block the event loop.

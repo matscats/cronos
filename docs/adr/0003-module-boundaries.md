@@ -42,3 +42,4 @@ between them without adding structure before it is useful.
 - 2026-12-30: `daemon` is the application layer. It runs the main loop and coordinates
   the domain and the adapters. `main.rs` only reads arguments, builds the parts and
   reports errors.
+- 2026-12-30: `launch_log` is an adapter that stores launch events in the WAL as JSON.

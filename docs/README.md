@@ -29,7 +29,7 @@ ADR statuses: `Proposed`, `Accepted`, `Superseded by NNNN`.
 ```sh
 cargo test                              # everything except slow tests
 cargo test --test e2e -- --ignored      # slow tests, up to one minute
-cargo run -- tests/e2e/fixtures/heartbeat.toml
+cargo run -- tests/e2e/fixtures/heartbeat.toml data
 ```
 
 ## Roadmap
