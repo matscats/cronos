@@ -88,7 +88,7 @@ follower   t1  t1  t3  t3      its uncommitted entry was replaced
 
 ## Steps
 
-- [ ] 1. Model the log and its entries. *Rust: generics, slices.*
+- [x] 1. Model the log and its entries. *Rust: generics, slices.*
 - [ ] 2. Replicate entries and repair divergent logs.
 - [ ] 3. Commit by majority and deliver commands.
 - [ ] 4. Restrict votes to candidates with an up-to-date log.
