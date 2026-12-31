@@ -85,7 +85,7 @@ delay, loss and crash, so running a seed again repeats the exact same history.
 - [x] 2. Model terms, node identifiers and messages. *Rust: the newtype pattern.*
 - [x] 3. Elect a leader. *Rust: enums as state machines.*
 - [x] 4. Keep leadership with heartbeats, and step down.
-- [ ] 5. Build the simulator on a perfect network. *Rust: `BinaryHeap`, seeded randomness.*
+- [x] 5. Build the simulator on a perfect network. *Rust: `BTreeMap`, seeded randomness.*
 - [ ] 6. Inject faults and check invariants over many seeds.
 
 ## Acceptance criteria
