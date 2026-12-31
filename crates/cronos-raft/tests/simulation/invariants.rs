@@ -2,6 +2,8 @@ use std::collections::BTreeMap;
 
 use cronos_raft::protocol::{Message, MessageKind, NodeId, Term};
 
+use crate::simulator::Command;
+
 pub struct Invariants {
     seed: u64,
     leaders: BTreeMap<Term, NodeId>,
@@ -31,8 +33,9 @@ impl Invariants {
         is_new
     }
 
-    pub fn check_sent(&mut self, from: NodeId, to: NodeId, message: Message) {
+    pub fn check_sent(&mut self, from: NodeId, to: NodeId, message: &Message<Command>) {
         let Message { term, kind } = message;
+        let term = *term;
 
         let highest = *self.terms.entry(from).or_insert(term);
         assert!(

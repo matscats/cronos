@@ -1,7 +1,8 @@
 use super::{Message, NodeId};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Input {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Input<C> {
     Tick,
-    Received { from: NodeId, message: Message },
+    Received { from: NodeId, message: Message<C> },
+    Proposed(C),
 }

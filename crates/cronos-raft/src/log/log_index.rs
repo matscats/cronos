@@ -15,6 +15,10 @@ impl LogIndex {
     pub fn next(self) -> Self {
         Self(self.0 + 1)
     }
+
+    pub fn previous(self) -> Self {
+        Self(self.0.saturating_sub(1))
+    }
 }
 
 impl fmt::Display for LogIndex {

@@ -55,7 +55,7 @@ As before, everything to persist comes before the messages that depend on it.
 |---|---|
 | `RequestVote` | The index and term of the candidate's last entry |
 | `Heartbeat` | Becomes `AppendEntries`: the position and term of the previous entry, new entries (none in a heartbeat) and the leader's commit index |
-| `HeartbeatReply` | Becomes `AppendReply`: how far the follower's log matches, or a rejection with its last index |
+| `HeartbeatReply` | Becomes `AppendAccepted`, with how far the follower's log matches, or `AppendRejected`, with its last index |
 
 ### Repairing a log
 
@@ -89,7 +89,7 @@ follower   t1  t1  t3  t3      its uncommitted entry was replaced
 ## Steps
 
 - [x] 1. Model the log and its entries. *Rust: generics, slices.*
-- [ ] 2. Replicate entries and repair divergent logs.
+- [x] 2. Replicate entries and repair divergent logs.
 - [ ] 3. Commit by majority and deliver commands.
 - [ ] 4. Restrict votes to candidates with an up-to-date log.
 - [ ] 5. Propose commands in the simulator and check the new invariants under faults.

@@ -1,17 +1,21 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use cronos_raft::node::Node;
-use cronos_raft::protocol::{Input, NodeId, Output, PersistentState, Term};
+use cronos_raft::protocol::{Input, NodeId, Output, Term};
 use fastrand::Rng;
 
+use crate::describe::describe;
+use crate::disk::Disk;
 use crate::faults::Faults;
 use crate::invariants::Invariants;
 use crate::network::{Network, Packet};
 
+pub type Command = u64;
+
 pub struct Simulator {
     ids: Vec<NodeId>,
-    running: BTreeMap<NodeId, Node>,
-    disks: BTreeMap<NodeId, PersistentState>,
+    running: BTreeMap<NodeId, Node<Command>>,
+    disks: BTreeMap<NodeId, Disk>,
     isolated: BTreeSet<NodeId>,
     network: Network,
     faults: Faults,
@@ -91,8 +95,9 @@ impl Simulator {
             .copied()
             .filter(|peer| *peer != id)
             .collect();
-        let state = self.disks.get(&id).copied().unwrap_or_default();
-        let node = Node::new(id, peers, state, self.rng.u64(..));
+        let disk = self.disks.entry(id).or_default();
+        let state = disk.state;
+        let node = Node::new(id, peers, state, disk.log(), self.rng.u64(..));
 
         self.running.insert(id, node);
         self.log(format!("{id} started in {}", state.term));
@@ -137,15 +142,16 @@ impl Simulator {
 
             if is_reachable {
                 self.log(format!(
-                    "{from} -> {to}: {:?}, {}",
-                    message.kind, message.term
+                    "{from} -> {to}: {} ({})",
+                    describe(&message.kind),
+                    message.term
                 ));
                 self.step(to, Input::Received { from, message });
             }
         }
     }
 
-    fn step(&mut self, id: NodeId, input: Input) {
+    fn step(&mut self, id: NodeId, input: Input<Command>) {
         let Some(node) = self.running.get_mut(&id) else {
             return;
         };
@@ -170,16 +176,20 @@ impl Simulator {
         self.check_leader(id);
     }
 
-    fn handle(&mut self, id: NodeId, output: Output) {
+    fn handle(&mut self, id: NodeId, output: Output<Command>) {
         match output {
             Output::Persist(mut state) => {
                 if self.faults.forgets_votes {
                     state.voted_for = None;
                 }
-                self.disks.insert(id, state);
+                self.disks.entry(id).or_default().state = state;
+            }
+            Output::PersistEntries { from, entries } => {
+                let disk = self.disks.entry(id).or_default();
+                disk.replace_entries(from, entries);
             }
             Output::Send { to, message } => {
-                self.invariants.check_sent(id, to, message);
+                self.invariants.check_sent(id, to, &message);
                 let packet = Packet {
                     from: id,
                     to,
@@ -188,6 +198,7 @@ impl Simulator {
                 self.network
                     .send(packet, self.now, &self.faults, &mut self.rng);
             }
+            Output::Rejected(_) => {}
         }
     }
 

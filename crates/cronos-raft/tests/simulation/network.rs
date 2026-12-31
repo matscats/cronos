@@ -4,12 +4,13 @@ use cronos_raft::protocol::{Message, NodeId};
 use fastrand::Rng;
 
 use crate::faults::Faults;
+use crate::simulator::Command;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct Packet {
     pub from: NodeId,
     pub to: NodeId,
-    pub message: Message,
+    pub message: Message<Command>,
 }
 
 #[derive(Default)]
@@ -24,7 +25,7 @@ impl Network {
             return;
         }
 
-        self.enqueue(packet, now + rng.u64(1..=faults.max_delay));
+        self.enqueue(packet.clone(), now + rng.u64(1..=faults.max_delay));
 
         if rng.f64() < faults.duplication {
             self.enqueue(packet, now + rng.u64(1..=faults.max_delay));

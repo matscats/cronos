@@ -1,7 +1,16 @@
 use super::{Message, NodeId, PersistentState};
+use crate::log::{Entry, LogIndex};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Output {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Output<C> {
     Persist(PersistentState),
-    Send { to: NodeId, message: Message },
+    PersistEntries {
+        from: LogIndex,
+        entries: Vec<Entry<C>>,
+    },
+    Send {
+        to: NodeId,
+        message: Message<C>,
+    },
+    Rejected(C),
 }

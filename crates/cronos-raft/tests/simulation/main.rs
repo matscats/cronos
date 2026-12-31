@@ -1,3 +1,5 @@
+mod describe;
+mod disk;
 mod election;
 mod failures;
 mod faults;
