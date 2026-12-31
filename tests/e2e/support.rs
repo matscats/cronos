@@ -1,6 +1,11 @@
 use std::io::{BufRead, BufReader};
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
+use std::sync::mpsc;
+use std::thread;
+use std::time::Duration;
+
+const OUTPUT_TIMEOUT: Duration = Duration::from_secs(75);
 
 pub fn cronos(args: &[&str]) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_cronos"));
@@ -28,9 +33,15 @@ pub fn assert_fails(mut command: Command, message: &str) -> Output {
 pub fn first_lines_then_kill(mut command: Command, count: usize) -> Vec<String> {
     let mut process = command.stdout(Stdio::piped()).spawn().unwrap();
     let stdout = BufReader::new(process.stdout.take().unwrap());
-    let lines = stdout.lines().take(count).map(Result::unwrap).collect();
+    let (sender, receiver) = mpsc::channel();
 
+    thread::spawn(move || {
+        let lines: Vec<String> = stdout.lines().take(count).map(Result::unwrap).collect();
+        sender.send(lines)
+    });
+
+    let lines = receiver.recv_timeout(OUTPUT_TIMEOUT);
     process.kill().unwrap();
     process.wait().unwrap();
-    lines
+    lines.expect("cronos did not print the expected lines in time")
 }
