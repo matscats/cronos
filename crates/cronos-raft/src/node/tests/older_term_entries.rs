@@ -4,14 +4,7 @@ use crate::node::Node;
 use crate::protocol::{Input, NodeId, Output};
 
 fn server(number: u64, term: usize, log: &[usize]) -> Node<Command> {
-    let peers = (1..=5).filter(|peer| *peer != number).map(id).collect();
-    Node::new(
-        id(number),
-        peers,
-        state(term, None),
-        Log::new(entries(log)),
-        number,
-    )
+    Node::new(config(number, 5), state(term, None), Log::new(entries(log)))
 }
 
 fn leader_of_term_4() -> Node<Command> {
@@ -27,16 +20,6 @@ fn rival_in_term_5() -> Node<Command> {
     let mut rival = server(5, 4, &[1, 3]);
     wait_for_election(&mut rival);
     rival
-}
-
-fn commits(outputs: &[Output<Command>]) -> Vec<LogIndex> {
-    outputs
-        .iter()
-        .filter_map(|output| match output {
-            Output::Committed { index, .. } => Some(*index),
-            _ => None,
-        })
-        .collect()
 }
 
 fn exchange(first: &mut Node<Command>, second: &mut Node<Command>, between: [NodeId; 2]) {

@@ -1,6 +1,6 @@
 use crate::log::{Entry, Log, LogIndex, LogPosition, Payload};
-use crate::node::Node;
 use crate::node::election_timer::TIMEOUT_TICKS;
+use crate::node::{Node, NodeConfig};
 use crate::protocol::{Input, Message, MessageKind, NodeId, Output, PersistentState, Term};
 
 pub type Command = &'static str;
@@ -90,25 +90,28 @@ pub fn rejected(last_index: usize) -> MessageKind<Command> {
     }
 }
 
+pub fn config(number: u64, cluster_size: u64) -> NodeConfig {
+    NodeConfig {
+        id: id(number),
+        peers: (1..=cluster_size)
+            .filter(|peer| *peer != number)
+            .map(id)
+            .collect(),
+        max_entries_per_message: 100,
+        seed: number,
+    }
+}
+
 pub fn node_in_cluster_of(size: u64) -> Node<Command> {
-    let peers = (2..=size).map(id).collect();
     Node::new(
-        id(1),
-        peers,
+        config(1, size),
         PersistentState::default(),
         Log::new(vec![]),
-        1,
     )
 }
 
 pub fn restarted_node(state: PersistentState, terms: &[usize]) -> Node<Command> {
-    Node::new(
-        id(1),
-        vec![id(2), id(3)],
-        state,
-        Log::new(entries(terms)),
-        1,
-    )
+    Node::new(config(1, 3), state, Log::new(entries(terms)))
 }
 
 pub fn candidate_in_cluster_of(size: u64) -> Node<Command> {
@@ -162,4 +165,14 @@ pub fn persist_entries(from: usize, entries: Vec<Entry<Command>>) -> Output<Comm
         from: LogIndex::new(from),
         entries,
     }
+}
+
+pub fn commits(outputs: &[Output<Command>]) -> Vec<LogIndex> {
+    outputs
+        .iter()
+        .filter_map(|output| match output {
+            Output::Committed { index, .. } => Some(*index),
+            _ => None,
+        })
+        .collect()
 }

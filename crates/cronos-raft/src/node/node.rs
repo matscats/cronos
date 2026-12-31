@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 
 use super::election_timer::ElectionTimer;
 use super::heartbeat_timer::HeartbeatTimer;
+use super::node_config::NodeConfig;
 use super::progress::Progress;
 use super::role::Role;
 use crate::log::{Entry, Log, LogIndex, LogPosition, Payload};
@@ -9,8 +10,7 @@ use crate::protocol::{Input, Message, MessageKind, NodeId, Output, PersistentSta
 
 #[derive(Debug)]
 pub struct Node<C> {
-    id: NodeId,
-    peers: Vec<NodeId>,
+    config: NodeConfig,
     state: PersistentState,
     log: Log<C>,
     unsaved_from: Option<LogIndex>,
@@ -20,22 +20,20 @@ pub struct Node<C> {
 }
 
 impl<C: Clone> Node<C> {
-    pub fn new(
-        id: NodeId,
-        peers: Vec<NodeId>,
-        state: PersistentState,
-        log: Log<C>,
-        seed: u64,
-    ) -> Self {
+    pub fn new(config: NodeConfig, state: PersistentState, log: Log<C>) -> Self {
+        assert!(
+            config.max_entries_per_message > 0,
+            "a message must fit at least one entry"
+        );
+
         Self {
-            id,
-            peers,
+            election_timer: ElectionTimer::new(config.seed),
+            config,
             state,
             log,
             unsaved_from: None,
             commit_index: LogIndex::default(),
             role: Role::Follower,
-            election_timer: ElectionTimer::new(seed),
         }
     }
 
@@ -167,10 +165,7 @@ impl<C: Clone> Node<C> {
                 entries,
                 commit_index,
             } => vec![self.store_entries(from, previous, entries, commit_index)],
-            MessageKind::AppendAccepted { matched } => {
-                self.accept_progress(from, matched);
-                vec![]
-            }
+            MessageKind::AppendAccepted { matched } => self.accept_progress(from, matched),
             MessageKind::AppendRejected { last_index } => self.step_back(from, last_index),
         }
     }
@@ -197,10 +192,10 @@ impl<C: Clone> Node<C> {
         self.election_timer.reset();
         self.state = PersistentState {
             term: self.state.term.next(),
-            voted_for: Some(self.id),
+            voted_for: Some(self.config.id),
         };
         self.role = Role::Candidate {
-            votes: BTreeSet::from([self.id]),
+            votes: BTreeSet::from([self.config.id]),
         };
 
         if self.has_majority() {
@@ -209,7 +204,8 @@ impl<C: Clone> Node<C> {
 
         let last_entry = self.log.last_position();
 
-        self.peers
+        self.config
+            .peers
             .iter()
             .map(|peer| self.send(*peer, MessageKind::RequestVote { last_entry }))
             .collect()
@@ -244,7 +240,7 @@ impl<C: Clone> Node<C> {
     }
 
     fn has_majority(&self) -> bool {
-        let cluster_size = self.peers.len() + 1;
+        let cluster_size = self.config.peers.len() + 1;
 
         matches!(&self.role, Role::Candidate { votes } if votes.len() > cluster_size / 2)
     }
@@ -254,6 +250,7 @@ impl<C: Clone> Node<C> {
         self.role = Role::Leader {
             heartbeat_timer: HeartbeatTimer::new(),
             followers: self
+                .config
                 .peers
                 .iter()
                 .map(|peer| (*peer, Progress::new(last_index)))
@@ -273,7 +270,8 @@ impl<C: Clone> Node<C> {
         };
         heartbeat_timer.reset();
 
-        self.peers
+        self.config
+            .peers
             .iter()
             .filter_map(|peer| self.send_entries(*peer))
             .collect()
@@ -284,8 +282,13 @@ impl<C: Clone> Node<C> {
             return None;
         };
         let previous = self.log.position_at(followers.get(&follower)?.previous())?;
-        let entries = self.log.entries_after(previous.index).to_vec();
-
+        let entries = self
+            .log
+            .entries_after(previous.index)
+            .iter()
+            .take(self.config.max_entries_per_message)
+            .cloned()
+            .collect();
         let commit_index = self.commit_index;
 
         Some(self.send(
@@ -331,12 +334,20 @@ impl<C: Clone> Node<C> {
         self.send(leader, MessageKind::AppendRejected { last_index })
     }
 
-    fn accept_progress(&mut self, follower: NodeId, matched: LogIndex) {
-        if let Some(progress) = self.progress_of(follower) {
-            progress.accept(matched);
-        }
+    fn accept_progress(&mut self, follower: NodeId, matched: LogIndex) -> Vec<Output<C>> {
+        let Some(progress) = self.progress_of(follower) else {
+            return vec![];
+        };
+        let advanced = progress.accept(matched);
 
         self.advance_commit();
+
+        let is_behind = matched < self.log.last_index();
+        if !advanced || !is_behind {
+            return vec![];
+        }
+
+        self.send_entries(follower).into_iter().collect()
     }
 
     fn step_back(&mut self, follower: NodeId, last_index: LogIndex) -> Vec<Output<C>> {

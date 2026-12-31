@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use cronos_raft::log::Payload;
-use cronos_raft::node::Node;
+use cronos_raft::node::{Node, NodeConfig};
 use cronos_raft::protocol::{Input, NodeId, Output, Term};
 use fastrand::Rng;
 
@@ -24,6 +24,7 @@ pub struct Simulator {
     invariants: Invariants,
     log_invariants: LogInvariants,
     last_command: Command,
+    max_entries_per_message: usize,
     rng: Rng,
     now: u64,
     history: Vec<String>,
@@ -41,6 +42,7 @@ impl Simulator {
             invariants: Invariants::new(seed),
             log_invariants: LogInvariants::new(seed),
             last_command: 0,
+            max_entries_per_message: 1 + seed as usize % 3,
             rng: Rng::with_seed(seed),
             now: 0,
             history: vec![],
@@ -130,7 +132,13 @@ impl Simulator {
             .collect();
         let disk = self.disks.entry(id).or_default();
         let state = disk.state;
-        let node = Node::new(id, peers, state, disk.log(), self.rng.u64(..));
+        let config = NodeConfig {
+            id,
+            peers,
+            max_entries_per_message: self.max_entries_per_message,
+            seed: self.rng.u64(..),
+        };
+        let node = Node::new(config, state, disk.log());
 
         self.log_invariants.forget_deliveries(id);
         self.running.insert(id, node);

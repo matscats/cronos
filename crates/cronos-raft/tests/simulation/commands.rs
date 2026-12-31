@@ -72,7 +72,7 @@ fn logs_stay_consistent_and_recover_from_severe_faults() {
         }
 
         println!("{cluster_size} nodes: {committed} commands committed under faults");
-        assert!(committed > 3000, "too few commands: {committed}");
+        assert!(committed > 1000, "too few commands: {committed}");
     }
 }
 

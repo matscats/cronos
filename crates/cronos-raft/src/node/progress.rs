@@ -22,9 +22,12 @@ impl Progress {
         self.previous
     }
 
-    pub(super) fn accept(&mut self, matched: LogIndex) {
+    pub(super) fn accept(&mut self, matched: LogIndex) -> bool {
+        let advanced = matched > self.matched;
         self.matched = self.matched.max(matched);
         self.previous = self.previous.max(self.matched);
+
+        advanced
     }
 
     pub(super) fn step_back(&mut self, follower_last_index: LogIndex) {

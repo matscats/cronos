@@ -1,6 +1,6 @@
 use super::support::*;
 use crate::log::{Log, LogPosition};
-use crate::node::Node;
+use crate::node::{Node, NodeConfig};
 use crate::protocol::{Input, Output};
 
 #[test]
@@ -112,11 +112,9 @@ fn a_leader_repairs_any_divergent_log() {
         let mut leader = restarted_node(state(7, None), &leader_terms);
         wait_for_election(&mut leader);
         let mut follower = Node::new(
-            id(2),
-            vec![id(1), id(3)],
+            config(2, 3),
             state(7, None),
             Log::new(entries(follower_terms)),
-            2,
         );
 
         receive(&mut leader, 3, 8, GRANTED);
@@ -138,4 +136,27 @@ fn a_leader_repairs_any_divergent_log() {
         assert_eq!(follower.log(), leader.log(), "{follower_terms:?}");
         assert_eq!(leader.log().last_position(), position(8, 12));
     }
+}
+
+#[test]
+fn a_leader_sends_a_limited_number_of_entries_at_a_time() {
+    let config = NodeConfig {
+        max_entries_per_message: 2,
+        ..config(1, 3)
+    };
+    let mut leader = Node::new(config, state(1, None), Log::new(entries(&[1, 1, 1])));
+    wait_for_election(&mut leader);
+    receive(&mut leader, 3, 2, GRANTED);
+
+    let first = send(2, 2, append(LogPosition::default(), entries(&[1, 1]), 0));
+    let second = send(
+        2,
+        2,
+        append(position(1, 2), vec![entry(1, "command"), noop(2)], 0),
+    );
+
+    assert_eq!(receive(&mut leader, 2, 2, rejected(0)), [first]);
+    assert_eq!(receive(&mut leader, 2, 2, accepted(2)), [second]);
+    assert_eq!(receive(&mut leader, 2, 2, accepted(2)), []);
+    assert_eq!(commits(&receive(&mut leader, 2, 2, accepted(4))).len(), 4);
 }

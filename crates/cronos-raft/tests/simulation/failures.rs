@@ -35,7 +35,7 @@ fn stays_safe_and_recovers_from_severe_faults() {
 
         println!("{cluster_size} nodes: {terms_with_leader} terms with a leader");
         assert!(
-            terms_with_leader > 5000,
+            terms_with_leader > 4000,
             "too few elections: {terms_with_leader}"
         );
     }

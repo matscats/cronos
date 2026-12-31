@@ -51,7 +51,7 @@ fn entries_from_older_terms_wait_for_one_from_the_current_term() {
     wait_for_election(&mut leader);
     receive(&mut leader, 2, 2, GRANTED);
 
-    assert_eq!(receive(&mut leader, 2, 2, accepted(1)), []);
+    assert_eq!(commits(&receive(&mut leader, 2, 2, accepted(1))), []);
     assert_eq!(
         receive(&mut leader, 2, 2, accepted(2)),
         [
