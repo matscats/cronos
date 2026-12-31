@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use cronos_raft::log::Payload;
 use cronos_raft::node::Node;
 use cronos_raft::protocol::{Input, NodeId, Output, Term};
 use fastrand::Rng;
@@ -8,6 +9,7 @@ use crate::describe::describe;
 use crate::disk::Disk;
 use crate::faults::Faults;
 use crate::invariants::Invariants;
+use crate::log_invariants::LogInvariants;
 use crate::network::{Network, Packet};
 
 pub type Command = u64;
@@ -20,6 +22,8 @@ pub struct Simulator {
     network: Network,
     faults: Faults,
     invariants: Invariants,
+    log_invariants: LogInvariants,
+    last_command: Command,
     rng: Rng,
     now: u64,
     history: Vec<String>,
@@ -35,6 +39,8 @@ impl Simulator {
             network: Network::default(),
             faults,
             invariants: Invariants::new(seed),
+            log_invariants: LogInvariants::new(seed),
+            last_command: 0,
             rng: Rng::with_seed(seed),
             now: 0,
             history: vec![],
@@ -45,6 +51,33 @@ impl Simulator {
 
     pub fn run(&mut self, ticks: u64) {
         (0..ticks).for_each(|_| self.tick());
+    }
+
+    pub fn propose(&mut self) {
+        for (leader, _) in self.leaders() {
+            self.last_command += 1;
+            self.log(format!(
+                "{leader} is asked for command {}",
+                self.last_command
+            ));
+            self.step(leader, Input::Proposed(self.last_command));
+        }
+    }
+
+    pub fn ids(&self) -> &[NodeId] {
+        &self.ids
+    }
+
+    pub fn last_command(&self) -> Command {
+        self.last_command
+    }
+
+    pub fn last_delivered(&self, id: NodeId) -> Option<&Payload<Command>> {
+        self.log_invariants.last_delivered(id)
+    }
+
+    pub fn committed_commands(&self) -> usize {
+        self.log_invariants.committed_commands()
     }
 
     pub fn leaders(&self) -> Vec<(NodeId, Term)> {
@@ -99,6 +132,7 @@ impl Simulator {
         let state = disk.state;
         let node = Node::new(id, peers, state, disk.log(), self.rng.u64(..));
 
+        self.log_invariants.forget_deliveries(id);
         self.running.insert(id, node);
         self.log(format!("{id} started in {}", state.term));
     }
@@ -187,6 +221,7 @@ impl Simulator {
             Output::PersistEntries { from, entries } => {
                 let disk = self.disks.entry(id).or_default();
                 disk.replace_entries(from, entries);
+                self.log_invariants.check_stored(id, &disk.log(), from);
             }
             Output::Send { to, message } => {
                 self.invariants.check_sent(id, to, &message);
@@ -198,7 +233,15 @@ impl Simulator {
                 self.network
                     .send(packet, self.now, &self.faults, &mut self.rng);
             }
-            Output::Committed { .. } | Output::Rejected(_) => {}
+            Output::Committed { index, payload } => {
+                let node = &self.running[&id];
+                let entry = node.log().get(index).unwrap();
+                assert_eq!(entry.payload, payload);
+                self.log_invariants
+                    .check_delivered(id, node.term(), index, entry);
+                self.log(format!("{id} delivers {index}: {payload:?}"));
+            }
+            Output::Rejected(_) => {}
         }
     }
 
@@ -210,6 +253,7 @@ impl Simulator {
 
         let term = node.term();
         if self.invariants.check_leader(id, term) {
+            self.log_invariants.check_new_leader(id, term, node.log());
             self.log(format!("{id} leads {term}"));
         }
     }

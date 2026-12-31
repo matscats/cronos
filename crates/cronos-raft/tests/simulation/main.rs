@@ -1,8 +1,10 @@
+mod commands;
 mod describe;
 mod disk;
 mod election;
 mod failures;
 mod faults;
 mod invariants;
+mod log_invariants;
 mod network;
 mod simulator;

@@ -92,7 +92,7 @@ follower   t1  t1  t3  t3      its uncommitted entry was replaced
 - [x] 2. Replicate entries and repair divergent logs.
 - [x] 3. Commit by majority and deliver commands.
 - [x] 4. Restrict votes to candidates with an up-to-date log.
-- [ ] 5. Propose commands in the simulator and check the new invariants under faults.
+- [x] 5. Propose commands in the simulator and check the new invariants under faults.
 - [ ] 6. Reproduce figure 8, and break each rule to confirm that the simulator notices.
 
 ## Acceptance criteria
@@ -102,7 +102,8 @@ After every simulated step, in addition to the rules of phase 3:
 - Two nodes never deliver different commands for the same index.
 - Each node delivers indexes in order, without gaps.
 - If two logs have an entry with the same index and term, they are equal up to it.
-- Every new leader has all entries committed so far.
+- Every new leader has all entries committed in earlier terms. With delayed votes, a node
+  can win an old term after a newer one has already committed entries it does not have.
 
 And also:
 
