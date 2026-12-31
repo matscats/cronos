@@ -1,0 +1,110 @@
+# Plan 0003: Raft leader election
+
+- Status: In progress
+- Phase: 3
+
+## Goal
+
+Three simulated nodes elect one leader and replace it when it fails, even when
+messages are lost, delayed, duplicated or reordered.
+
+Reference: sections 5.1 and 5.2 and figure 2 of
+[In Search of an Understandable Consensus Algorithm](https://raft.github.io/raft.pdf).
+
+## Scope
+
+- Split the project into a workspace.
+- Terms, votes, election timeouts and heartbeats.
+- A deterministic simulator, used only by tests.
+
+Not included: replicating entries (phase 4), a real network (phase 5) and any change
+to how Cronos runs jobs (phase 6).
+
+## Design
+
+### Workspace
+
+| Crate | Contains | Kind |
+|---|---|---|
+| `cronos-scheduling` | `cron`, `job`, `launch`, `scheduler` | Pure |
+| `cronos-raft` | Consensus | Pure |
+| `cronos-node` | `daemon`, `executor`, `jobs_file`, `launch_log`, `wal`, `main` | I/O |
+
+`cronos-scheduling` and `cronos-raft` do not depend on each other. The program is
+still called `cronos`.
+
+### Core
+
+```rust
+fn step(&mut self, input: Input) -> Vec<Output>
+```
+
+| Input | Meaning |
+|---|---|
+| `Tick` | A unit of time passed |
+| `Received { from, message }` | A message arrived |
+
+| Output | Meaning |
+|---|---|
+| `Persist { term, voted_for }` | Save before handling the outputs that follow |
+| `Send { to, message }` | Send a message |
+
+Messages are `RequestVote`, `VoteReply` and `Heartbeat`, all carrying the sender's term.
+`Heartbeat` becomes `AppendEntries` in phase 4.
+
+### Roles
+
+```text
+             timeout                majority of votes
+Follower ---------------> Candidate ----------------> Leader
+   ^                       |  ^  |                      |
+   |                       |  +--+ timeout: new term    |
+   +-----------------------+----------------------------+
+          higher term, or a leader in the same term
+```
+
+### Simulator
+
+It owns the nodes, a clock in ticks and the messages in transit. A seed decides every
+delay, loss and crash, so running a seed again repeats the exact same history.
+
+## Semantics to get right
+
+- A node votes at most once per term, even after a restart.
+- `term` and `voted_for` are persisted before any message that depends on them is sent.
+- A higher term in any message makes a node a follower of that term.
+- Messages from older terms never change a node's role or vote.
+- Duplicate votes from the same node count once.
+- Each election timeout is random, so that split votes do not repeat forever.
+- An isolated leader still believes it leads until it hears a higher term. Being leader
+  is therefore not enough to launch a job; phase 6 also requires a committed entry.
+
+## Steps
+
+- [ ] 1. Split the project into a workspace. *Rust: workspaces, crate visibility.*
+- [ ] 2. Model terms, node identifiers and messages. *Rust: the newtype pattern.*
+- [ ] 3. Elect a leader. *Rust: enums as state machines, `std::mem`.*
+- [ ] 4. Keep leadership with heartbeats, and step down.
+- [ ] 5. Build the simulator on a perfect network. *Rust: `BinaryHeap`, seeded randomness.*
+- [ ] 6. Inject faults and check invariants over many seeds.
+
+## Acceptance criteria
+
+After every simulated step:
+
+- There is at most one leader per term.
+- No node votes for two candidates in the same term.
+- No node's term goes back, including across restarts.
+
+And also:
+
+- Once faults stop, a leader is elected within a fixed number of ticks.
+- When a leader crashes, the other two nodes elect a new one.
+- With two of three nodes down, nobody becomes leader of a new term.
+- A failing test prints the seed that reproduces it.
+- Removing a rule on purpose, such as persisting the vote, makes the simulator fail.
+- All existing tests pass after the split, and `cronos-raft` has no I/O or Tokio dependency.
+
+## What we learned
+
+To be filled in when the phase is done.

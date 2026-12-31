@@ -44,6 +44,7 @@ impl Daemon {
             }
 
             let now = Utc::now();
+
             if due.is_missed(now) {
                 due.iter()
                     .for_each(|job| log(job.name(), "missed, skipping"));
