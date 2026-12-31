@@ -79,6 +79,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "cronos-cluster"
+version = "0.1.0"
+dependencies = [
+ "cronos-raft",
+ "cronos-wal",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "cronos-node"
 version = "0.1.0"
 dependencies = [
@@ -97,6 +108,7 @@ name = "cronos-raft"
 version = "0.1.0"
 dependencies = [
  "fastrand",
+ "serde",
 ]
 
 [[package]]

@@ -105,7 +105,7 @@ necessary. The simulator must cover it.
 
 - [x] 1. Move the WAL to its own crate.
 - [x] 2. Limit the entries per message, in the core and the simulator.
-- [ ] 3. Store the Raft state and log. *Rust: trait bounds.*
+- [x] 3. Store the Raft state and log. *Rust: trait bounds.*
 - [ ] 4. Exchange messages with gRPC. *Rust: build scripts, async traits, channels.*
 - [ ] 5. Run the node: clock, storage and transport together. *Rust: `select!` over several sources.*
 - [ ] 6. Add the example and test real processes being killed.

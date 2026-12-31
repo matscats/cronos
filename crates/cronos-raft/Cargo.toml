@@ -5,3 +5,4 @@ edition.workspace = true
 
 [dependencies]
 fastrand.workspace = true
+serde.workspace = true

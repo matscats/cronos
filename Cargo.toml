@@ -9,6 +9,7 @@ edition = "2024"
 [workspace.dependencies]
 chrono = { version = "0.4.46", default-features = false, features = ["std"] }
 crc32fast = "1.5.6"
+cronos-raft = { path = "crates/cronos-raft" }
 cronos-scheduling = { path = "crates/cronos-scheduling" }
 cronos-wal = { path = "crates/cronos-wal" }
 fastrand = "2.5.0"
