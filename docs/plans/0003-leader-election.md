@@ -46,7 +46,7 @@ fn step(&mut self, input: Input) -> Vec<Output>
 
 | Output | Meaning |
 |---|---|
-| `Persist { term, voted_for }` | Save before handling the outputs that follow |
+| `Persist(PersistentState)` | Save before handling the outputs that follow |
 | `Send { to, message }` | Send a message |
 
 Messages are `RequestVote`, `VoteReply` and `Heartbeat`, all carrying the sender's term.
@@ -82,7 +82,7 @@ delay, loss and crash, so running a seed again repeats the exact same history.
 ## Steps
 
 - [x] 1. Split the project into a workspace. *Rust: workspaces, crate visibility.*
-- [ ] 2. Model terms, node identifiers and messages. *Rust: the newtype pattern.*
+- [x] 2. Model terms, node identifiers and messages. *Rust: the newtype pattern.*
 - [ ] 3. Elect a leader. *Rust: enums as state machines, `std::mem`.*
 - [ ] 4. Keep leadership with heartbeats, and step down.
 - [ ] 5. Build the simulator on a perfect network. *Rust: `BinaryHeap`, seeded randomness.*

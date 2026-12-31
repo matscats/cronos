@@ -93,6 +93,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "cronos-raft"
+version = "0.1.0"
+
+[[package]]
 name = "cronos-scheduling"
 version = "0.1.0"
 dependencies = [
