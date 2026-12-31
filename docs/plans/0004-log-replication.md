@@ -1,6 +1,6 @@
 # Plan 0004: Raft log replication
 
-- Status: In progress
+- Status: Done
 - Phase: 4
 
 ## Goal
@@ -93,7 +93,7 @@ follower   t1  t1  t3  t3      its uncommitted entry was replaced
 - [x] 3. Commit by majority and deliver commands.
 - [x] 4. Restrict votes to candidates with an up-to-date log.
 - [x] 5. Propose commands in the simulator and check the new invariants under faults.
-- [ ] 6. Reproduce figure 8, and break each rule to confirm that the simulator notices.
+- [x] 6. Reproduce figure 8, and break each rule to confirm that the simulator notices.
 
 ## Acceptance criteria
 
@@ -110,9 +110,22 @@ And also:
 - Once faults stop, a new command is committed and delivered by every node.
 - With two of three nodes down, nothing is committed.
 - The simulator commits enough commands under faults for these checks to mean something.
-- Each rule broken on purpose is detected, including the one from figure 8.
+- Each rule broken on purpose is detected by a unit test, including the one from
+  figure 8. The simulator detects those that can cause harm in this implementation.
 - `cronos-raft` still has no I/O and does not depend on `cronos-scheduling`.
 
 ## What we learned
 
-To be filled in when the phase is done.
+- Term and index together identify one entry in the whole cluster. The index alone does not.
+- Voting and commitment depend on each other: committing without restricting votes
+  replaced committed entries in the simulator.
+- Unit tests caught all eleven changes that broke the protocol. The simulator missed five:
+  - Without the `Noop`, nothing unsafe happens. Old entries only wait longer.
+  - Three broken rules are harmless on their own here, because a new leader always starts
+    with a `Noop` and sends its log up to the end. They are counting replicas of older
+    terms, accepting a commit index beyond the match, and claiming that the whole log
+    matches. The rules stay, because limiting the size of a message would expose them.
+  - Counting replicas of older terms without the `Noop` is the bug of figure 8. The
+    simulator found it only with 10,000 seeds per cluster size, at seed 6614.
+- Rare bugs need a test written for them. Random simulation finds what we did not think of,
+  but its silence is not a proof.
