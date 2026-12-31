@@ -42,7 +42,7 @@ cargo run -- crates/cronos-node/tests/e2e/fixtures/heartbeat.toml data
 | 2 | Persistence: write-ahead log and crash recovery | [0002](plans/0002-persistence.md) |
 | 3 | Raft leader election, inside a deterministic simulator | [0003](plans/0003-leader-election.md) |
 | 4 | Raft log replication | [0004](plans/0004-log-replication.md) |
-| 5 | Networking with Tokio | |
+| 5 | Networking with Tokio | [0005](plans/0005-networking.md) |
 | 6 | Replicated cron with failover | |
 | 7 | Extras: snapshots, `?` load spreading, metrics, chaos tests | |
 
@@ -54,3 +54,4 @@ cargo run -- crates/cronos-node/tests/e2e/fixtures/heartbeat.toml data
 - [0004: Define jobs in a TOML file](adr/0004-jobs-in-toml.md)
 - [0005: Store the WAL as checksummed lines of text](adr/0005-text-wal.md)
 - [0006: Use Tokio from the persistence phase](adr/0006-use-tokio.md)
+- [0007: Exchange Raft messages with gRPC](adr/0007-grpc-between-nodes.md)
