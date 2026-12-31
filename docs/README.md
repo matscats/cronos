@@ -41,7 +41,7 @@ cargo run -- crates/cronos-node/tests/e2e/fixtures/heartbeat.toml data
 | 1 | Local cron: parse, schedule and run jobs | [0001](plans/0001-local-cron.md) |
 | 2 | Persistence: write-ahead log and crash recovery | [0002](plans/0002-persistence.md) |
 | 3 | Raft leader election, inside a deterministic simulator | [0003](plans/0003-leader-election.md) |
-| 4 | Raft log replication | |
+| 4 | Raft log replication | [0004](plans/0004-log-replication.md) |
 | 5 | Networking with Tokio | |
 | 6 | Replicated cron with failover | |
 | 7 | Extras: snapshots, `?` load spreading, metrics, chaos tests | |
