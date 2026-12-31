@@ -1,0 +1,11 @@
+[package]
+name = "cronos-scheduling"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+chrono = { workspace = true, features = ["serde"] }
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

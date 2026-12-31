@@ -1,8 +1,8 @@
 use std::fs;
 use std::path::Path;
 
-use cronos::launch::{Launch, LaunchEvent, Outcome};
-use cronos::launch_log::LaunchLog;
+use cronos_node::launch_log::LaunchLog;
+use cronos_scheduling::launch::{Launch, LaunchEvent, Outcome};
 use tempfile::tempdir;
 
 use crate::support::{assert_fails, cronos_with, first_lines_then_kill};

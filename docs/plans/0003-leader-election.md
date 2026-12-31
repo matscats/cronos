@@ -81,7 +81,7 @@ delay, loss and crash, so running a seed again repeats the exact same history.
 
 ## Steps
 
-- [ ] 1. Split the project into a workspace. *Rust: workspaces, crate visibility.*
+- [x] 1. Split the project into a workspace. *Rust: workspaces, crate visibility.*
 - [ ] 2. Model terms, node identifiers and messages. *Rust: the newtype pattern.*
 - [ ] 3. Elect a leader. *Rust: enums as state machines, `std::mem`.*
 - [ ] 4. Keep leadership with heartbeats, and step down.

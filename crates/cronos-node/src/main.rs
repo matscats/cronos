@@ -2,10 +2,10 @@ use std::error::Error;
 use std::path::Path;
 use std::process::ExitCode;
 
-use cronos::daemon::Daemon;
-use cronos::jobs_file::{TomlParser, load_jobs};
-use cronos::launch_log::LaunchLog;
-use cronos::scheduler::Scheduler;
+use cronos_node::daemon::Daemon;
+use cronos_node::jobs_file::{TomlParser, load_jobs};
+use cronos_node::launch_log::LaunchLog;
+use cronos_scheduling::scheduler::Scheduler;
 
 #[tokio::main]
 async fn main() -> ExitCode {

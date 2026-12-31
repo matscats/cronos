@@ -5,9 +5,9 @@ use super::clock::sleep_until;
 use super::finished_task::FinishedTask;
 use super::log::log;
 use super::running_tasks::RunningTasks;
-use crate::launch::{Launch, LaunchEvent, Outcome};
 use crate::launch_log::{LaunchLog, LaunchLogError};
-use crate::scheduler::{DueJobs, Scheduler};
+use cronos_scheduling::launch::{Launch, LaunchEvent, Outcome};
+use cronos_scheduling::scheduler::{DueJobs, Scheduler};
 
 pub struct Daemon {
     scheduler: Scheduler,

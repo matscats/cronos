@@ -24,12 +24,12 @@ ADR statuses: `Proposed`, `Accepted`, `Superseded by NNNN`.
 ## Tests
 
 - **Unit tests** live next to the code they test.
-- **End-to-end tests** live in `tests/e2e` and run the real program.
+- **End-to-end tests** live in `crates/cronos-node/tests/e2e` and run the real program.
 
 ```sh
 cargo test                              # everything except slow tests
 cargo test --test e2e -- --ignored      # slow tests, up to one minute
-cargo run -- tests/e2e/fixtures/heartbeat.toml data
+cargo run -- crates/cronos-node/tests/e2e/fixtures/heartbeat.toml data
 ```
 
 ## Roadmap

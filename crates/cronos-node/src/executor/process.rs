@@ -3,7 +3,7 @@ use std::process::{ExitStatus, Stdio};
 
 use tokio::process::Command;
 
-use crate::job::Job;
+use cronos_scheduling::job::Job;
 
 pub async fn execute(job: &Job) -> io::Result<ExitStatus> {
     Command::new(job.program())

@@ -1,5 +1,5 @@
 use super::JobsFileError;
-use crate::job::Jobs;
+use cronos_scheduling::job::Jobs;
 
 pub trait JobsParser {
     fn parse(&self, text: &str) -> Result<Jobs, JobsFileError>;

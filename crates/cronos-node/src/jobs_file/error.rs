@@ -1,7 +1,7 @@
 use std::error::Error;
 use std::fmt;
 
-use crate::job::JobsError;
+use cronos_scheduling::job::JobsError;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum JobsFileError {

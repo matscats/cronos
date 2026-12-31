@@ -1,7 +1,7 @@
 use serde::Deserialize;
 
 use super::{JobsFileError, JobsParser};
-use crate::job::{Job, JobError, Jobs, JobsError};
+use cronos_scheduling::job::{Job, JobError, Jobs, JobsError};
 
 pub struct TomlParser;
 

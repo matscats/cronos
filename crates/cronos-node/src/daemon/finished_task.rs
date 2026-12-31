@@ -1,7 +1,7 @@
 use std::io;
 use std::process::ExitStatus;
 
-use crate::launch::{Launch, LaunchEvent, Outcome};
+use cronos_scheduling::launch::{Launch, LaunchEvent, Outcome};
 
 pub(super) struct FinishedTask {
     launch: Launch,

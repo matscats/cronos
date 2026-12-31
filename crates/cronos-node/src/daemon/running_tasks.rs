@@ -2,8 +2,8 @@ use tokio::task::{JoinError, JoinSet};
 
 use super::finished_task::FinishedTask;
 use crate::executor::execute;
-use crate::job::Job;
-use crate::launch::Launch;
+use cronos_scheduling::job::Job;
+use cronos_scheduling::launch::Launch;
 
 #[derive(Default)]
 pub(super) struct RunningTasks {

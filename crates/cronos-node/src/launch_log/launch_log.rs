@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use super::LaunchLogError;
-use crate::launch::{LaunchEvent, LaunchHistory};
 use crate::wal::Wal;
+use cronos_scheduling::launch::{LaunchEvent, LaunchHistory};
 
 #[derive(Debug)]
 pub struct LaunchLog {
@@ -48,7 +48,7 @@ mod tests {
     use tempfile::tempdir;
 
     use super::*;
-    use crate::launch::{Launch, Outcome};
+    use cronos_scheduling::launch::{Launch, Outcome};
 
     fn launch(job: &str) -> Launch {
         Launch::new(job.to_string(), "2027-01-01T10:00:00Z".parse().unwrap())
