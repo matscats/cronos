@@ -2,3 +2,6 @@
 name = "cronos-raft"
 version.workspace = true
 edition.workspace = true
+
+[dependencies]
+fastrand.workspace = true
