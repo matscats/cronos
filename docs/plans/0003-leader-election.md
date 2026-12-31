@@ -1,6 +1,6 @@
 # Plan 0003: Raft leader election
 
-- Status: In progress
+- Status: Done
 - Phase: 3
 
 ## Goal
@@ -86,7 +86,7 @@ delay, loss and crash, so running a seed again repeats the exact same history.
 - [x] 3. Elect a leader. *Rust: enums as state machines.*
 - [x] 4. Keep leadership with heartbeats, and step down.
 - [x] 5. Build the simulator on a perfect network. *Rust: `BTreeMap`, seeded randomness.*
-- [ ] 6. Inject faults and check invariants over many seeds.
+- [x] 6. Inject faults and check invariants over many seeds.
 
 ## Acceptance criteria
 
@@ -107,4 +107,10 @@ And also:
 
 ## What we learned
 
-To be filled in when the phase is done.
+- Newtypes such as `Term` and `NodeId` turn swapped arguments into compile errors.
+- Data that belongs to one role lives inside that enum variant and disappears with it.
+- Comparing the state before and after `step` guarantees, in one place, that it is
+  persisted before messages are sent.
+- A core without I/O runs unchanged in a simulator, and a seed makes any failure repeatable.
+- Breaking a rule on purpose shows whether the tests prove anything. The simulator caught
+  all eight rules we broke, including sending a message before persisting the vote.

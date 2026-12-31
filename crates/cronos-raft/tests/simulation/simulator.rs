@@ -1,41 +1,42 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use cronos_raft::node::Node;
 use cronos_raft::protocol::{Input, NodeId, Output, PersistentState, Term};
 use fastrand::Rng;
 
+use crate::faults::Faults;
+use crate::invariants::Invariants;
 use crate::network::{Network, Packet};
 
 pub struct Simulator {
-    nodes: BTreeMap<NodeId, Node>,
+    ids: Vec<NodeId>,
+    running: BTreeMap<NodeId, Node>,
     disks: BTreeMap<NodeId, PersistentState>,
+    isolated: BTreeSet<NodeId>,
     network: Network,
+    faults: Faults,
+    invariants: Invariants,
+    rng: Rng,
     now: u64,
-    leaders: BTreeMap<Term, NodeId>,
     history: Vec<String>,
 }
 
 impl Simulator {
-    pub fn new(cluster_size: u64, seed: u64) -> Self {
-        let mut rng = Rng::with_seed(seed);
-        let ids: Vec<NodeId> = (1..=cluster_size).map(NodeId::new).collect();
-        let nodes = ids
-            .iter()
-            .map(|id| {
-                let peers = ids.iter().copied().filter(|peer| peer != id).collect();
-                let node = Node::new(*id, peers, PersistentState::default(), rng.u64(..));
-                (*id, node)
-            })
-            .collect();
-
-        Self {
-            nodes,
+    pub fn new(cluster_size: u64, seed: u64, faults: Faults) -> Self {
+        let mut simulator = Self {
+            ids: (1..=cluster_size).map(NodeId::new).collect(),
+            running: BTreeMap::new(),
             disks: BTreeMap::new(),
+            isolated: BTreeSet::new(),
             network: Network::default(),
+            faults,
+            invariants: Invariants::new(seed),
+            rng: Rng::with_seed(seed),
             now: 0,
-            leaders: BTreeMap::new(),
             history: vec![],
-        }
+        };
+        simulator.start_stopped_nodes();
+        simulator
     }
 
     pub fn run(&mut self, ticks: u64) {
@@ -43,61 +44,167 @@ impl Simulator {
     }
 
     pub fn leaders(&self) -> Vec<(NodeId, Term)> {
-        self.nodes
+        self.running
             .iter()
             .filter(|(_, node)| node.is_leader())
             .map(|(id, node)| (*id, node.term()))
             .collect()
     }
 
+    pub fn terms_with_leader(&self) -> usize {
+        self.invariants.terms_with_leader()
+    }
+
     pub fn history(&self) -> &[String] {
         &self.history
     }
 
+    pub fn crash(&mut self, id: NodeId) {
+        self.running.remove(&id);
+        self.log(format!("{id} crashed"));
+    }
+
+    pub fn isolate(&mut self, id: NodeId) {
+        self.isolated.insert(id);
+        self.log(format!("{id} is isolated"));
+    }
+
+    pub fn heal(&mut self) {
+        self.log("all faults stopped".to_string());
+        self.faults = Faults::none();
+        self.isolated.clear();
+        self.start_stopped_nodes();
+    }
+
+    fn start_stopped_nodes(&mut self) {
+        for id in self.ids.clone() {
+            if !self.running.contains_key(&id) {
+                self.start(id);
+            }
+        }
+    }
+
+    fn start(&mut self, id: NodeId) {
+        let peers = self
+            .ids
+            .iter()
+            .copied()
+            .filter(|peer| *peer != id)
+            .collect();
+        let state = self.disks.get(&id).copied().unwrap_or_default();
+        let node = Node::new(id, peers, state, self.rng.u64(..));
+
+        self.running.insert(id, node);
+        self.log(format!("{id} started in {}", state.term));
+    }
+
     fn tick(&mut self) {
         self.now += 1;
+        self.inject_faults();
+        self.deliver_messages();
 
-        while let Some(Packet { from, to, message }) = self.network.next_delivery(self.now) {
-            self.log(format!(
-                "{from} -> {to}: {:?}, {}",
-                message.kind, message.term
-            ));
-            self.step(to, Input::Received { from, message });
+        for id in self.ids.clone() {
+            self.step(id, Input::Tick);
         }
+    }
 
-        let ids: Vec<NodeId> = self.nodes.keys().copied().collect();
-        ids.into_iter().for_each(|id| self.step(id, Input::Tick));
+    fn inject_faults(&mut self) {
+        for id in self.ids.clone() {
+            let is_running = self.running.contains_key(&id);
+            let is_isolated = self.isolated.contains(&id);
+
+            if is_running && self.happens(self.faults.crash) {
+                self.crash(id);
+            }
+            if !is_running && self.happens(self.faults.restart) {
+                self.start(id);
+            }
+            if !is_isolated && self.happens(self.faults.isolation) {
+                self.isolate(id);
+            }
+            if is_isolated && self.happens(self.faults.reconnection) {
+                self.isolated.remove(&id);
+                self.log(format!("{id} is reconnected"));
+            }
+        }
+    }
+
+    fn deliver_messages(&mut self) {
+        while let Some(Packet { from, to, message }) = self.network.next_delivery(self.now) {
+            let is_reachable = self.running.contains_key(&to)
+                && !self.isolated.contains(&from)
+                && !self.isolated.contains(&to);
+
+            if is_reachable {
+                self.log(format!(
+                    "{from} -> {to}: {:?}, {}",
+                    message.kind, message.term
+                ));
+                self.step(to, Input::Received { from, message });
+            }
+        }
     }
 
     fn step(&mut self, id: NodeId, input: Input) {
-        let node = self.nodes.get_mut(&id).unwrap();
+        let Some(node) = self.running.get_mut(&id) else {
+            return;
+        };
+        let outputs = node.step(input);
 
-        for output in node.step(input) {
-            match output {
-                Output::Persist(state) => {
-                    self.disks.insert(id, state);
-                }
-                Output::Send { to, message } => {
-                    let from = id;
-                    self.network.send(Packet { from, to, message }, self.now);
-                }
-            }
+        let crashes = !outputs.is_empty() && self.happens(self.faults.crash_during_step);
+        let handled = if crashes {
+            self.rng.usize(..outputs.len())
+        } else {
+            outputs.len()
+        };
+        outputs
+            .into_iter()
+            .take(handled)
+            .for_each(|output| self.handle(id, output));
+
+        if crashes {
+            self.crash(id);
+            return;
         }
 
         self.check_leader(id);
     }
 
+    fn handle(&mut self, id: NodeId, output: Output) {
+        match output {
+            Output::Persist(mut state) => {
+                if self.faults.forgets_votes {
+                    state.voted_for = None;
+                }
+                self.disks.insert(id, state);
+            }
+            Output::Send { to, message } => {
+                self.invariants.check_sent(id, to, message);
+                let packet = Packet {
+                    from: id,
+                    to,
+                    message,
+                };
+                self.network
+                    .send(packet, self.now, &self.faults, &mut self.rng);
+            }
+        }
+    }
+
     fn check_leader(&mut self, id: NodeId) {
-        let node = &self.nodes[&id];
+        let node = &self.running[&id];
         if !node.is_leader() {
             return;
         }
 
         let term = node.term();
-        match self.leaders.insert(term, id) {
-            None => self.log(format!("{id} leads {term}")),
-            Some(leader) => assert_eq!(leader, id, "two leaders in {term}"),
+        if self.invariants.check_leader(id, term) {
+            self.log(format!("{id} leads {term}"));
         }
+    }
+
+    fn happens(&mut self, probability: f64) -> bool {
+        self.rng.f64() < probability
     }
 
     fn log(&mut self, event: String) {

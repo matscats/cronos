@@ -1,9 +1,10 @@
+use crate::faults::Faults;
 use crate::simulator::Simulator;
 
 const ELECTION_TICKS: u64 = 200;
 
 fn run(seed: u64, ticks: u64) -> Simulator {
-    let mut simulator = Simulator::new(3, seed);
+    let mut simulator = Simulator::new(3, seed, Faults::none());
     simulator.run(ticks);
     simulator
 }
