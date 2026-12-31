@@ -9,13 +9,16 @@ pub struct Message<C> {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MessageKind<C> {
-    RequestVote,
+    RequestVote {
+        last_entry: LogPosition,
+    },
     VoteReply {
         granted: bool,
     },
     AppendEntries {
         previous: LogPosition,
         entries: Vec<Entry<C>>,
+        commit_index: LogIndex,
     },
     AppendAccepted {
         matched: LogIndex,

@@ -46,7 +46,7 @@ impl Invariants {
         self.terms.insert(from, term);
 
         match kind {
-            MessageKind::RequestVote => self.check_vote(from, from, term),
+            MessageKind::RequestVote { .. } => self.check_vote(from, from, term),
             MessageKind::VoteReply { granted: true } => self.check_vote(from, to, term),
             _ => {}
         }

@@ -198,7 +198,7 @@ impl Simulator {
                 self.network
                     .send(packet, self.now, &self.faults, &mut self.rng);
             }
-            Output::Rejected(_) => {}
+            Output::Committed { .. } | Output::Rejected(_) => {}
         }
     }
 

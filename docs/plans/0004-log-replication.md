@@ -44,7 +44,7 @@ nothing about jobs. Phase 6 will use `LaunchEvent`.
 | Output | Meaning |
 |---|---|
 | `PersistEntries { from, entries }` | Replace everything stored from this index on |
-| `Committed { index, command }` | Safe to apply |
+| `Committed { index, payload }` | Safe to apply. Includes `Noop`, so that indexes have no gaps |
 | `Rejected(C)` | This node is not the leader |
 
 As before, everything to persist comes before the messages that depend on it.
@@ -90,8 +90,8 @@ follower   t1  t1  t3  t3      its uncommitted entry was replaced
 
 - [x] 1. Model the log and its entries. *Rust: generics, slices.*
 - [x] 2. Replicate entries and repair divergent logs.
-- [ ] 3. Commit by majority and deliver commands.
-- [ ] 4. Restrict votes to candidates with an up-to-date log.
+- [x] 3. Commit by majority and deliver commands.
+- [x] 4. Restrict votes to candidates with an up-to-date log.
 - [ ] 5. Propose commands in the simulator and check the new invariants under faults.
 - [ ] 6. Reproduce figure 8, and break each rule to confirm that the simulator notices.
 

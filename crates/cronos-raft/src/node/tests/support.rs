@@ -44,12 +44,38 @@ pub fn state(number: usize, voted_for: Option<u64>) -> PersistentState {
     }
 }
 
-pub fn append(previous: LogPosition, entries: Vec<Entry<Command>>) -> MessageKind<Command> {
-    MessageKind::AppendEntries { previous, entries }
+pub fn noop(number: usize) -> Entry<Command> {
+    Entry {
+        term: term(number),
+        payload: Payload::Noop,
+    }
+}
+
+pub fn request_vote(last_entry: LogPosition) -> MessageKind<Command> {
+    MessageKind::RequestVote { last_entry }
+}
+
+pub fn append(
+    previous: LogPosition,
+    entries: Vec<Entry<Command>>,
+    commit_index: usize,
+) -> MessageKind<Command> {
+    MessageKind::AppendEntries {
+        previous,
+        entries,
+        commit_index: LogIndex::new(commit_index),
+    }
+}
+
+pub fn committed(index: usize, payload: Payload<Command>) -> Output<Command> {
+    Output::Committed {
+        index: LogIndex::new(index),
+        payload,
+    }
 }
 
 pub fn heartbeat() -> MessageKind<Command> {
-    append(LogPosition::default(), vec![])
+    append(LogPosition::default(), vec![], 0)
 }
 
 pub fn accepted(matched: usize) -> MessageKind<Command> {

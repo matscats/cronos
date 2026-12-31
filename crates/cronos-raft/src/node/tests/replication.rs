@@ -6,14 +6,14 @@ use crate::protocol::{Input, Output};
 #[test]
 fn a_leader_stores_a_command_before_sending_it() {
     let mut leader = leader_in_cluster_of_three();
-    let command = vec![entry(1, "backup")];
+    let unconfirmed = append(LogPosition::default(), vec![noop(1), entry(1, "backup")], 0);
 
     assert_eq!(
         leader.step(Input::Proposed("backup")),
         [
-            persist_entries(1, command.clone()),
-            send(2, 1, append(LogPosition::default(), command.clone())),
-            send(3, 1, append(LogPosition::default(), command)),
+            persist_entries(2, vec![entry(1, "backup")]),
+            send(2, 1, unconfirmed.clone()),
+            send(3, 1, unconfirmed),
         ]
     );
 }
@@ -38,7 +38,7 @@ fn a_follower_stores_entries_before_accepting_them() {
             &mut follower,
             2,
             1,
-            append(position(1, 1), entries(&[1, 1]))
+            append(position(1, 1), entries(&[1, 1]), 0)
         ),
         [
             persist_entries(2, entries(&[1, 1])),
@@ -52,7 +52,12 @@ fn an_old_append_does_not_shorten_the_log() {
     let mut follower = restarted_node(state(1, None), &[1, 1, 1]);
 
     assert_eq!(
-        receive(&mut follower, 2, 1, append(position(1, 1), entries(&[1]))),
+        receive(
+            &mut follower,
+            2,
+            1,
+            append(position(1, 1), entries(&[1]), 0)
+        ),
         [send(2, 1, accepted(2))]
     );
     assert_eq!(follower.log(), &Log::new(entries(&[1, 1, 1])));
@@ -64,7 +69,7 @@ fn a_follower_rejects_entries_after_an_unknown_position() {
 
     for previous in [position(3, 3), position(3, 9)] {
         assert_eq!(
-            receive(&mut follower, 2, 3, append(previous, entries(&[3]))),
+            receive(&mut follower, 2, 3, append(previous, entries(&[3]), 0)),
             [send(2, 3, rejected(3))]
         );
     }
@@ -75,19 +80,17 @@ fn a_follower_rejects_entries_after_an_unknown_position() {
 fn a_leader_stops_sending_accepted_entries() {
     let mut leader = leader_in_cluster_of_three();
     leader.step(Input::Proposed("backup"));
-    receive(&mut leader, 2, 1, accepted(1));
+    receive(&mut leader, 2, 1, accepted(2));
+    let (backup, report) = (entry(1, "backup"), entry(1, "report"));
 
     assert_eq!(
         leader.step(Input::Proposed("report"))[1..],
         [
-            send(2, 1, append(position(1, 1), vec![entry(1, "report")])),
+            send(2, 1, append(position(1, 2), vec![report.clone()], 2)),
             send(
                 3,
                 1,
-                append(
-                    LogPosition::default(),
-                    vec![entry(1, "backup"), entry(1, "report")]
-                )
+                append(LogPosition::default(), vec![noop(1), backup, report], 2)
             ),
         ]
     );
@@ -133,6 +136,6 @@ fn a_leader_repairs_any_divergent_log() {
         }
 
         assert_eq!(follower.log(), leader.log(), "{follower_terms:?}");
-        assert_eq!(leader.log().last_position(), position(8, 11));
+        assert_eq!(leader.log().last_position(), position(8, 12));
     }
 }

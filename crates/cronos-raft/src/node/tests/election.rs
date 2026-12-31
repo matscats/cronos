@@ -1,7 +1,8 @@
 use super::support::*;
+use crate::log::LogPosition;
 use crate::node::election_timer::TIMEOUT_TICKS;
 use crate::node::heartbeat_timer::HEARTBEAT_TICKS;
-use crate::protocol::{Input, MessageKind, Output};
+use crate::protocol::{Input, Output};
 
 #[test]
 fn asks_for_votes_after_a_timeout() {
@@ -11,8 +12,8 @@ fn asks_for_votes_after_a_timeout() {
         wait_for_election(&mut node),
         [
             Output::Persist(state(1, Some(1))),
-            send(2, 1, MessageKind::RequestVote),
-            send(3, 1, MessageKind::RequestVote),
+            send(2, 1, request_vote(LogPosition::default())),
+            send(3, 1, request_vote(LogPosition::default())),
         ]
     );
     assert!(!node.is_leader());
@@ -60,19 +61,19 @@ fn votes_once_per_term() {
     let mut node = node_in_cluster_of(3);
 
     assert_eq!(
-        receive(&mut node, 2, 1, MessageKind::RequestVote),
+        receive(&mut node, 2, 1, request_vote(LogPosition::default())),
         [Output::Persist(state(1, Some(2))), send(2, 1, GRANTED)]
     );
     assert_eq!(
-        receive(&mut node, 3, 1, MessageKind::RequestVote),
+        receive(&mut node, 3, 1, request_vote(LogPosition::default())),
         [send(3, 1, DENIED)]
     );
     assert_eq!(
-        receive(&mut node, 2, 1, MessageKind::RequestVote),
+        receive(&mut node, 2, 1, request_vote(LogPosition::default())),
         [send(2, 1, GRANTED)]
     );
     assert_eq!(
-        receive(&mut node, 3, 2, MessageKind::RequestVote),
+        receive(&mut node, 3, 2, request_vote(LogPosition::default())),
         [Output::Persist(state(2, Some(3))), send(3, 2, GRANTED)]
     );
 }
@@ -82,7 +83,7 @@ fn remembers_its_vote_after_a_restart() {
     let mut node = restarted_node(state(1, Some(2)), &[]);
 
     assert_eq!(
-        receive(&mut node, 3, 1, MessageKind::RequestVote),
+        receive(&mut node, 3, 1, request_vote(LogPosition::default())),
         [send(3, 1, DENIED)]
     );
 }
@@ -92,7 +93,7 @@ fn answers_an_old_request_with_the_current_term() {
     let mut node = restarted_node(state(5, None), &[]);
 
     assert_eq!(
-        receive(&mut node, 2, 4, MessageKind::RequestVote),
+        receive(&mut node, 2, 4, request_vote(LogPosition::default())),
         [send(2, 5, DENIED)]
     );
 }
@@ -112,14 +113,34 @@ fn a_leader_steps_down_when_it_sees_a_higher_term() {
 #[test]
 fn a_new_leader_announces_itself_and_repeats() {
     let mut node = candidate_in_cluster_of(3);
-    let heartbeats = [send(2, 1, heartbeat()), send(3, 1, heartbeat())];
+    let heartbeats =
+        [2, 3].map(|peer| send(peer, 1, append(LogPosition::default(), vec![noop(1)], 0)));
 
-    assert_eq!(receive(&mut node, 2, 1, GRANTED), heartbeats);
+    let outputs = receive(&mut node, 2, 1, GRANTED);
+    assert_eq!(outputs[0], persist_entries(1, vec![noop(1)]));
+    assert_eq!(outputs[1..], heartbeats);
+
     for _ in 0..3 {
         for _ in 1..HEARTBEAT_TICKS {
             assert_eq!(node.step(Input::Tick), []);
         }
         assert_eq!(node.step(Input::Tick), heartbeats);
+    }
+}
+
+#[test]
+fn votes_only_for_logs_at_least_as_up_to_date_as_its_own() {
+    for (last_entry, vote) in [
+        (position(2, 3), GRANTED),
+        (position(2, 4), GRANTED),
+        (position(3, 1), GRANTED),
+        (position(2, 2), DENIED),
+        (position(1, 9), DENIED),
+    ] {
+        let mut node = restarted_node(state(5, None), &[1, 2, 2]);
+        let outputs = receive(&mut node, 2, 5, request_vote(last_entry));
+
+        assert_eq!(outputs.last(), Some(&send(2, 5, vote)), "{last_entry:?}");
     }
 }
 

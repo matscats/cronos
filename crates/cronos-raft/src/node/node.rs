@@ -14,6 +14,7 @@ pub struct Node<C> {
     state: PersistentState,
     log: Log<C>,
     unsaved_from: Option<LogIndex>,
+    commit_index: LogIndex,
     role: Role,
     election_timer: ElectionTimer,
 }
@@ -32,6 +33,7 @@ impl<C: Clone> Node<C> {
             state,
             log,
             unsaved_from: None,
+            commit_index: LogIndex::default(),
             role: Role::Follower,
             election_timer: ElectionTimer::new(seed),
         }
@@ -51,6 +53,7 @@ impl<C: Clone> Node<C> {
 
     pub fn step(&mut self, input: Input<C>) -> Vec<Output<C>> {
         let previous_state = self.state;
+        let previous_commit = self.commit_index;
 
         let messages = match input {
             Input::Tick => self.tick(),
@@ -64,7 +67,27 @@ impl<C: Clone> Node<C> {
             entries: self.log.entries_after(from.previous()).to_vec(),
         });
 
-        state.into_iter().chain(entries).chain(messages).collect()
+        state
+            .into_iter()
+            .chain(entries)
+            .chain(messages)
+            .chain(self.committed_after(previous_commit))
+            .collect()
+    }
+
+    fn committed_after(&self, previous_commit: LogIndex) -> Vec<Output<C>> {
+        let count = self.commit_index.get() - previous_commit.get();
+
+        self.log
+            .entries_after(previous_commit)
+            .iter()
+            .take(count)
+            .enumerate()
+            .map(|(offset, entry)| Output::Committed {
+                index: LogIndex::new(previous_commit.get() + offset + 1),
+                payload: entry.payload.clone(),
+            })
+            .collect()
     }
 
     fn tick(&mut self) -> Vec<Output<C>> {
@@ -89,13 +112,39 @@ impl<C: Clone> Node<C> {
             return vec![Output::Rejected(command)];
         }
 
-        let index = self.log.append(Entry {
-            term: self.state.term,
-            payload: Payload::Command(command),
-        });
-        self.unsaved_from = Some(index);
+        self.append(Payload::Command(command));
 
         self.replicate()
+    }
+
+    fn append(&mut self, payload: Payload<C>) {
+        let term = self.state.term;
+        self.unsaved_from = Some(self.log.append(Entry { term, payload }));
+
+        self.advance_commit();
+    }
+
+    fn advance_commit(&mut self) {
+        let Role::Leader { followers, .. } = &self.role else {
+            return;
+        };
+
+        let mut stored: Vec<LogIndex> = followers
+            .values()
+            .map(Progress::matched)
+            .chain([self.log.last_index()])
+            .collect();
+        stored.sort();
+        let in_majority = stored[(stored.len() - 1) / 2];
+
+        let is_from_this_term = self
+            .log
+            .get(in_majority)
+            .is_some_and(|entry| entry.term == self.state.term);
+
+        if is_from_this_term {
+            self.commit_index = self.commit_index.max(in_majority);
+        }
     }
 
     fn receive(&mut self, from: NodeId, message: Message<C>) -> Vec<Output<C>> {
@@ -109,11 +158,15 @@ impl<C: Clone> Node<C> {
         }
 
         match kind {
-            MessageKind::RequestVote => vec![self.answer_vote_request(from)],
-            MessageKind::VoteReply { granted } => self.count_vote(from, granted),
-            MessageKind::AppendEntries { previous, entries } => {
-                vec![self.store_entries(from, previous, entries)]
+            MessageKind::RequestVote { last_entry } => {
+                vec![self.answer_vote_request(from, last_entry)]
             }
+            MessageKind::VoteReply { granted } => self.count_vote(from, granted),
+            MessageKind::AppendEntries {
+                previous,
+                entries,
+                commit_index,
+            } => vec![self.store_entries(from, previous, entries, commit_index)],
             MessageKind::AppendAccepted { matched } => {
                 self.accept_progress(from, matched);
                 vec![]
@@ -124,7 +177,7 @@ impl<C: Clone> Node<C> {
 
     fn refuse_old_message(&self, from: NodeId, kind: MessageKind<C>) -> Vec<Output<C>> {
         match kind {
-            MessageKind::RequestVote => {
+            MessageKind::RequestVote { .. } => {
                 vec![self.send(from, MessageKind::VoteReply { granted: false })]
             }
             MessageKind::AppendEntries { .. } => vec![self.reject_entries(from)],
@@ -154,14 +207,17 @@ impl<C: Clone> Node<C> {
             return self.lead();
         }
 
+        let last_entry = self.log.last_position();
+
         self.peers
             .iter()
-            .map(|peer| self.send(*peer, MessageKind::RequestVote))
+            .map(|peer| self.send(*peer, MessageKind::RequestVote { last_entry }))
             .collect()
     }
 
-    fn answer_vote_request(&mut self, candidate: NodeId) -> Output<C> {
-        let granted = self.state.voted_for.is_none_or(|voted| voted == candidate);
+    fn answer_vote_request(&mut self, candidate: NodeId, last_entry: LogPosition) -> Output<C> {
+        let is_free = self.state.voted_for.is_none_or(|voted| voted == candidate);
+        let granted = is_free && last_entry >= self.log.last_position();
 
         if granted {
             self.state.voted_for = Some(candidate);
@@ -203,6 +259,7 @@ impl<C: Clone> Node<C> {
                 .map(|peer| (*peer, Progress::new(last_index)))
                 .collect(),
         };
+        self.append(Payload::Noop);
 
         self.replicate()
     }
@@ -229,7 +286,16 @@ impl<C: Clone> Node<C> {
         let previous = self.log.position_at(followers.get(&follower)?.previous())?;
         let entries = self.log.entries_after(previous.index).to_vec();
 
-        Some(self.send(follower, MessageKind::AppendEntries { previous, entries }))
+        let commit_index = self.commit_index;
+
+        Some(self.send(
+            follower,
+            MessageKind::AppendEntries {
+                previous,
+                entries,
+                commit_index,
+            },
+        ))
     }
 
     fn store_entries(
@@ -237,6 +303,7 @@ impl<C: Clone> Node<C> {
         leader: NodeId,
         previous: LogPosition,
         entries: Vec<Entry<C>>,
+        leader_commit: LogIndex,
     ) -> Output<C> {
         assert!(!self.is_leader(), "two leaders in {}", self.state.term);
         self.role = Role::Follower;
@@ -248,6 +315,12 @@ impl<C: Clone> Node<C> {
 
         let matched = LogIndex::new(previous.index.get() + entries.len());
         self.unsaved_from = self.log.merge(previous, entries);
+        assert!(
+            self.unsaved_from
+                .is_none_or(|from| from > self.commit_index),
+            "a committed entry was replaced"
+        );
+        self.commit_index = self.commit_index.max(leader_commit.min(matched));
 
         self.send(leader, MessageKind::AppendAccepted { matched })
     }
@@ -262,6 +335,8 @@ impl<C: Clone> Node<C> {
         if let Some(progress) = self.progress_of(follower) {
             progress.accept(matched);
         }
+
+        self.advance_commit();
     }
 
     fn step_back(&mut self, follower: NodeId, last_index: LogIndex) -> Vec<Output<C>> {

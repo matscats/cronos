@@ -14,6 +14,10 @@ impl Progress {
         }
     }
 
+    pub(super) fn matched(&self) -> LogIndex {
+        self.matched
+    }
+
     pub(super) fn previous(&self) -> LogIndex {
         self.previous
     }
