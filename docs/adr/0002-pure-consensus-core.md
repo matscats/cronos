@@ -28,3 +28,8 @@ Randomness, such as election timeouts, comes from a seeded source.
 - A simulator can drop, delay and reorder messages, and replay any failure from its seed.
 - Async Rust can wait until phase 5.
 - The caller must honor output ordering: persist state before sending messages that depend on it.
+
+## Amendments
+
+- 2026-12-30: Tokio arrives in phase 2, see [ADR 0006](0006-use-tokio.md). The
+  consensus core itself stays synchronous.

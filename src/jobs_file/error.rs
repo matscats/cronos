@@ -5,6 +5,7 @@ use crate::job::JobsError;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum JobsFileError {
+    CannotRead { path: String, message: String },
     InvalidFormat(String),
     InvalidJobs(JobsError),
 }
@@ -18,6 +19,7 @@ impl From<JobsError> for JobsFileError {
 impl fmt::Display for JobsFileError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::CannotRead { path, message } => write!(f, "cannot read {path}: {message}"),
             Self::InvalidFormat(message) => write!(f, "invalid jobs file: {message}"),
             Self::InvalidJobs(error) => write!(f, "{error}"),
         }

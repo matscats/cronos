@@ -36,8 +36,9 @@ Replaying the events in order rebuilds the history. Raft will replicate these sa
 
 ### Ownership
 
-The main thread is the only owner of the WAL and the history. Job threads send their
-outcome through a channel, and the main thread waits on that channel instead of sleeping.
+The main task is the only owner of the WAL and the history. Each launch runs in a Tokio
+task that returns its result, and the main task waits for the clock and for those results
+at the same time. See [ADR 0006](../adr/0006-use-tokio.md).
 
 ## Semantics to get right
 
@@ -55,7 +56,7 @@ outcome through a channel, and the main thread waits on that channel instead of 
 
 - [x] 1. Append to the WAL and recover from it. *Rust: files, `Read` and `Write`, `Drop`.*
 - [x] 2. Model launch events and history. *Rust: enums with serde, `HashMap`.*
-- [ ] 3. Report outcomes through a channel. *Rust: `mpsc`, ownership between threads.*
+- [x] 3. Move to Tokio and return outcomes to the main task. *Rust: `async`, `select!`, `JoinSet`.*
 - [ ] 4. Record launches and recover on startup.
 - [ ] 5. Add end-to-end tests that kill and restart Cronos.
 

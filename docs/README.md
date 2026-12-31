@@ -51,3 +51,4 @@ cargo run -- tests/e2e/fixtures/heartbeat.toml
 - [0003: Separate pure modules and connect them at the edge](adr/0003-module-boundaries.md)
 - [0004: Define jobs in a TOML file](adr/0004-jobs-in-toml.md)
 - [0005: Store the WAL as checksummed lines of text](adr/0005-text-wal.md)
+- [0006: Use Tokio from the persistence phase](adr/0006-use-tokio.md)

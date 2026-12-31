@@ -39,3 +39,6 @@ between them without adding structure before it is useful.
 - 2026-12-30: reading the jobs file moved from `job` to `jobs_file`. The domain
   modules are `cron`, `job`, `launch` and `scheduler`. The adapters are `jobs_file`,
   `wal` and `executor`. Adapters may depend on the domain, never the reverse.
+- 2026-12-30: `daemon` is the application layer. It runs the main loop and coordinates
+  the domain and the adapters. `main.rs` only reads arguments, builds the parts and
+  reports errors.
