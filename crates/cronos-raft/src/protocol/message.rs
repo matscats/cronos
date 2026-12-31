@@ -11,4 +11,5 @@ pub enum MessageKind {
     RequestVote,
     VoteReply { granted: bool },
     Heartbeat,
+    HeartbeatReply,
 }

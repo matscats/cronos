@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
 use super::election_timer::ElectionTimer;
+use super::heartbeat_timer::HeartbeatTimer;
 use super::role::Role;
 use crate::protocol::{Input, Message, MessageKind, NodeId, Output, PersistentState, Term};
 
@@ -29,7 +30,7 @@ impl Node {
     }
 
     pub fn is_leader(&self) -> bool {
-        self.role == Role::Leader
+        matches!(self.role, Role::Leader { .. })
     }
 
     pub fn step(&mut self, input: Input) -> Vec<Output> {
@@ -46,11 +47,17 @@ impl Node {
     }
 
     fn tick(&mut self) -> Vec<Output> {
-        if self.is_leader() || !self.election_timer.tick() {
-            return vec![];
+        if let Role::Leader { heartbeat_timer } = &mut self.role {
+            let is_due = heartbeat_timer.tick();
+            return if is_due { self.lead() } else { vec![] };
         }
 
-        self.start_election()
+        let timed_out = self.election_timer.tick();
+        if timed_out {
+            self.start_election()
+        } else {
+            vec![]
+        }
     }
 
     fn receive(&mut self, from: NodeId, message: Message) -> Vec<Output> {
@@ -60,11 +67,9 @@ impl Node {
 
         match message.kind {
             MessageKind::RequestVote => vec![self.answer_vote_request(from, message.term)],
-            MessageKind::VoteReply { granted } => {
-                self.count_vote(from, message.term, granted);
-                vec![]
-            }
-            MessageKind::Heartbeat => vec![],
+            MessageKind::VoteReply { granted } => self.count_vote(from, message.term, granted),
+            MessageKind::Heartbeat => vec![self.answer_heartbeat(from, message.term)],
+            MessageKind::HeartbeatReply => vec![],
         }
     }
 
@@ -77,12 +82,12 @@ impl Node {
         self.role = Role::Candidate {
             votes: BTreeSet::from([self.id]),
         };
-        self.lead_if_elected();
 
-        self.peers
-            .iter()
-            .map(|peer| self.send(*peer, MessageKind::RequestVote))
-            .collect()
+        if self.has_majority() {
+            return self.lead();
+        }
+
+        self.broadcast(MessageKind::RequestVote)
     }
 
     fn enter_term(&mut self, term: Term) {
@@ -105,24 +110,52 @@ impl Node {
         self.send(candidate, MessageKind::VoteReply { granted })
     }
 
-    fn count_vote(&mut self, voter: NodeId, term: Term, granted: bool) {
+    fn count_vote(&mut self, voter: NodeId, term: Term, granted: bool) -> Vec<Output> {
         if !granted || term != self.state.term {
-            return;
+            return vec![];
         }
 
-        if let Role::Candidate { votes } = &mut self.role {
-            votes.insert(voter);
+        let Role::Candidate { votes } = &mut self.role else {
+            return vec![];
+        };
+        votes.insert(voter);
+
+        if !self.has_majority() {
+            return vec![];
         }
 
-        self.lead_if_elected();
+        self.lead()
     }
 
-    fn lead_if_elected(&mut self) {
+    fn has_majority(&self) -> bool {
         let cluster_size = self.peers.len() + 1;
 
-        if matches!(&self.role, Role::Candidate { votes } if votes.len() > cluster_size / 2) {
-            self.role = Role::Leader;
+        matches!(&self.role, Role::Candidate { votes } if votes.len() > cluster_size / 2)
+    }
+
+    fn lead(&mut self) -> Vec<Output> {
+        self.role = Role::Leader {
+            heartbeat_timer: HeartbeatTimer::new(),
+        };
+
+        self.broadcast(MessageKind::Heartbeat)
+    }
+
+    fn answer_heartbeat(&mut self, leader: NodeId, term: Term) -> Output {
+        if term == self.state.term {
+            assert!(!self.is_leader(), "two leaders in {term}");
+            self.role = Role::Follower;
+            self.election_timer.reset();
         }
+
+        self.send(leader, MessageKind::HeartbeatReply)
+    }
+
+    fn broadcast(&self, kind: MessageKind) -> Vec<Output> {
+        self.peers
+            .iter()
+            .map(|peer| self.send(*peer, kind))
+            .collect()
     }
 
     fn send(&self, to: NodeId, kind: MessageKind) -> Output {
@@ -138,6 +171,7 @@ impl Node {
 #[cfg(test)]
 mod tests {
     use super::super::election_timer::TIMEOUT_TICKS;
+    use super::super::heartbeat_timer::HEARTBEAT_TICKS;
     use super::*;
 
     const GRANTED: MessageKind = MessageKind::VoteReply { granted: true };
@@ -302,5 +336,76 @@ mod tests {
             [Output::Persist(state(2, None))]
         );
         assert!(!node.is_leader());
+    }
+
+    fn leader_in_cluster_of_three() -> Node {
+        let mut node = candidate_in_cluster_of(3);
+        receive(&mut node, 2, 1, GRANTED);
+        node
+    }
+
+    #[test]
+    fn a_new_leader_announces_itself_and_repeats() {
+        let mut node = candidate_in_cluster_of(3);
+        let heartbeats = [
+            send(2, 1, MessageKind::Heartbeat),
+            send(3, 1, MessageKind::Heartbeat),
+        ];
+
+        assert_eq!(receive(&mut node, 2, 1, GRANTED), heartbeats);
+        for _ in 0..3 {
+            for _ in 1..HEARTBEAT_TICKS {
+                assert_eq!(node.step(Input::Tick), []);
+            }
+            assert_eq!(node.step(Input::Tick), heartbeats);
+        }
+    }
+
+    #[test]
+    fn heartbeats_prevent_an_election() {
+        let mut node = node_in_cluster_of(3);
+        receive(&mut node, 2, 1, MessageKind::Heartbeat);
+
+        for _ in 0..100 {
+            for _ in 0..HEARTBEAT_TICKS {
+                assert_eq!(node.step(Input::Tick), []);
+            }
+            assert_eq!(
+                receive(&mut node, 2, 1, MessageKind::Heartbeat),
+                [send(2, 1, MessageKind::HeartbeatReply)]
+            );
+        }
+    }
+
+    #[test]
+    fn a_candidate_follows_the_leader_of_its_term() {
+        let mut node = candidate_in_cluster_of(3);
+        receive(&mut node, 2, 1, MessageKind::Heartbeat);
+        receive(&mut node, 3, 1, GRANTED);
+
+        assert!(!node.is_leader());
+    }
+
+    #[test]
+    fn old_heartbeats_do_not_prevent_an_election() {
+        let mut node = Node::new(id(1), vec![id(2), id(3)], state(5, None), 1);
+        let started_election = (0..TIMEOUT_TICKS.end).any(|_| {
+            assert_eq!(
+                receive(&mut node, 2, 4, MessageKind::Heartbeat),
+                [send(2, 5, MessageKind::HeartbeatReply)]
+            );
+            !node.step(Input::Tick).is_empty()
+        });
+
+        assert!(started_election);
+    }
+
+    #[test]
+    fn an_old_leader_steps_down_when_answered_with_a_higher_term() {
+        let mut node = leader_in_cluster_of_three();
+        receive(&mut node, 2, 2, MessageKind::HeartbeatReply);
+
+        assert!(!node.is_leader());
+        assert_eq!(node.term(), term(2));
     }
 }
