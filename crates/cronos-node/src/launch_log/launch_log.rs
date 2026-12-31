@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use super::LaunchLogError;
-use crate::wal::Wal;
 use cronos_scheduling::launch::{LaunchEvent, LaunchHistory};
+use cronos_wal::Wal;
 
 #[derive(Debug)]
 pub struct LaunchLog {

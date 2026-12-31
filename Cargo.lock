@@ -83,8 +83,8 @@ name = "cronos-node"
 version = "0.1.0"
 dependencies = [
  "chrono",
- "crc32fast",
  "cronos-scheduling",
+ "cronos-wal",
  "serde",
  "serde_json",
  "tempfile",
@@ -106,6 +106,14 @@ dependencies = [
  "chrono",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "cronos-wal"
+version = "0.1.0"
+dependencies = [
+ "crc32fast",
+ "tempfile",
 ]
 
 [[package]]

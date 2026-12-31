@@ -103,7 +103,7 @@ necessary. The simulator must cover it.
 
 ## Steps
 
-- [ ] 1. Move the WAL to its own crate.
+- [x] 1. Move the WAL to its own crate.
 - [ ] 2. Limit the entries per message, in the core and the simulator.
 - [ ] 3. Store the Raft state and log. *Rust: trait bounds.*
 - [ ] 4. Exchange messages with gRPC. *Rust: build scripts, async traits, channels.*

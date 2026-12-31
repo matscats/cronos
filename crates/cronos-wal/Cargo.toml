@@ -1,0 +1,10 @@
+[package]
+name = "cronos-wal"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+crc32fast.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

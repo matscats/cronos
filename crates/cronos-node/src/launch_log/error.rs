@@ -1,7 +1,7 @@
 use std::error::Error;
 use std::fmt;
 
-use crate::wal::WalError;
+use cronos_wal::WalError;
 
 #[derive(Debug)]
 pub enum LaunchLogError {
