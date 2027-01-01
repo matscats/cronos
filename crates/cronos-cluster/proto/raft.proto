@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package cronos.raft.v1;
+
+service Raft {
+  rpc Deliver(Envelope) returns (Delivered);
+}
+
+message Delivered {}
+
+message Envelope {
+  uint64 from = 1;
+  uint64 to = 2;
+  uint64 term = 3;
+
+  oneof kind {
+    RequestVote request_vote = 4;
+    VoteReply vote_reply = 5;
+    AppendEntries append_entries = 6;
+    AppendAccepted append_accepted = 7;
+    AppendRejected append_rejected = 8;
+  }
+}
+
+message RequestVote {
+  Position last_entry = 1;
+}
+
+message VoteReply {
+  bool granted = 1;
+}
+
+message AppendEntries {
+  Position previous = 1;
+  repeated Entry entries = 2;
+  uint64 commit_index = 3;
+}
+
+message AppendAccepted {
+  uint64 matched = 1;
+}
+
+message AppendRejected {
+  uint64 last_index = 1;
+}
+
+message Position {
+  uint64 term = 1;
+  uint64 index = 2;
+}
+
+message Entry {
+  uint64 term = 1;
+
+  oneof payload {
+    Noop noop = 2;
+    bytes command = 3;
+  }
+}
+
+message Noop {}

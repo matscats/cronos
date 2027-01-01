@@ -8,6 +8,14 @@ use serde::{Deserialize, Serialize};
 pub struct Term(u64);
 
 impl Term {
+    pub fn new(number: u64) -> Self {
+        Self(number)
+    }
+
+    pub fn get(self) -> u64 {
+        self.0
+    }
+
     pub fn next(self) -> Self {
         Self(self.0 + 1)
     }

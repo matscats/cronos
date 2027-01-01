@@ -6,8 +6,16 @@ edition.workspace = true
 [dependencies]
 cronos-raft.workspace = true
 cronos-wal.workspace = true
+prost.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+tokio = { workspace = true, features = ["macros", "net", "rt-multi-thread", "sync", "time"] }
+tonic.workspace = true
+tonic-prost.workspace = true
+
+[build-dependencies]
+protox.workspace = true
+tonic-prost-build.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

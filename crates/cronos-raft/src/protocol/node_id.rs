@@ -6,6 +6,10 @@ use serde::{Deserialize, Serialize};
 pub struct NodeId(u64);
 
 impl NodeId {
+    pub fn get(self) -> u64 {
+        self.0
+    }
+
     pub fn new(id: u64) -> Self {
         Self(id)
     }
