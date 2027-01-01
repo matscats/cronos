@@ -119,6 +119,7 @@ mod tests {
                             return true;
                         }
                     }
+                    ClusterEvent::BecameLeader | ClusterEvent::LostLeadership => {}
                 }
             }
         }

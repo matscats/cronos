@@ -1,7 +1,8 @@
 # Architecture
 
-> Status: target design. So far, Cronos is a single-process cron with persistence. Raft leader election
-> and log replication work in a simulator but are not connected to it, and there is no networking.
+> Status: target design. So far, Cronos is a single-process cron with persistence. Separately,
+> `cronos-cluster` replicates a log between processes with Raft and gRPC, but the cron does not
+> use it yet.
 
 ## Overview
 

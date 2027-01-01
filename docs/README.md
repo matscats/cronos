@@ -31,6 +31,7 @@ ADR statuses: `Proposed`, `Accepted`, `Superseded by NNNN`.
 cargo test                              # everything except slow tests
 cargo test --test e2e -- --ignored      # slow tests, up to one minute
 cargo test -p cronos-raft --test simulation -- --nocapture tells_the_story   # watch an election
+cargo run -p cronos-cluster --example replicated_log 1   # one node; run 2 and 3 in other terminals
 cargo run -- crates/cronos-node/tests/e2e/fixtures/heartbeat.toml data
 ```
 

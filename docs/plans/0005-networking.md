@@ -1,6 +1,6 @@
 # Plan 0005: Networking
 
-- Status: In progress
+- Status: Done
 - Phase: 5
 
 ## Goal
@@ -109,7 +109,7 @@ necessary. The simulator must cover it.
 - [x] 3. Store the Raft state and log. *Rust: trait bounds.*
 - [x] 4. Exchange messages with gRPC. *Rust: build scripts, async traits, channels.*
 - [x] 5. Run the node: clock, storage and transport together. *Rust: `select!` over several sources.*
-- [ ] 6. Add the example and test real processes being killed.
+- [x] 6. Add the example and test real processes being killed.
 
 ## Example
 
@@ -132,4 +132,15 @@ different node number. A line typed in the leader's terminal appears in all thre
 
 ## What we learned
 
-To be filled in when the phase is done.
+- The core needed no change to leave the simulator. The runtime only carries inputs and
+  outputs, in the order the core returns them.
+- `propose` is not a confirmation. Only `Committed` is, and a leader that fails may never
+  answer.
+- A restarted node delivers every committed command again, because the commit index is not
+  stored. Whoever uses the cluster must rebuild its state from them.
+- Limiting the number of entries was not enough to limit a message. Commands needed a
+  maximum size too.
+- Real processes covered what the simulator cannot: `kill -9`, a paused leader and a disk
+  that refuses to write.
+- Delivering missed ticks in a burst breaks no test. It is not unsafe, it only starts
+  useless elections, so that rule has no test yet.

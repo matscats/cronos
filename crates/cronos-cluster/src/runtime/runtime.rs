@@ -43,10 +43,24 @@ impl<C: Clone + Serialize + DeserializeOwned + Send + 'static> Runtime<C> {
                 },
             };
 
-            for output in self.node.step(input) {
-                self.handle(output)?;
-            }
+            self.step(input)?;
         }
+    }
+
+    fn step(&mut self, input: Input<C>) -> Result<(), StorageError> {
+        let was_leader = self.node.is_leader();
+
+        for output in self.node.step(input) {
+            self.handle(output)?;
+        }
+
+        match (was_leader, self.node.is_leader()) {
+            (false, true) => self.notify(ClusterEvent::BecameLeader),
+            (true, false) => self.notify(ClusterEvent::LostLeadership),
+            _ => {}
+        }
+
+        Ok(())
     }
 
     fn handle(&mut self, output: Output<C>) -> Result<(), StorageError> {
