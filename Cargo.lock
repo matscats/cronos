@@ -165,6 +165,7 @@ version = "0.1.0"
 dependencies = [
  "cronos-raft",
  "cronos-wal",
+ "fastrand",
  "prost",
  "protox",
  "serde",

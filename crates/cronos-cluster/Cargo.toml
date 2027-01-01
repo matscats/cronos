@@ -6,6 +6,7 @@ edition.workspace = true
 [dependencies]
 cronos-raft.workspace = true
 cronos-wal.workspace = true
+fastrand.workspace = true
 prost.workspace = true
 serde.workspace = true
 serde_json.workspace = true

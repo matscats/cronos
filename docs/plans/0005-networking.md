@@ -96,6 +96,7 @@ necessary. The simulator must cover it.
 - Nothing is sent before the disk confirms what the message depends on.
 - If the disk fails, the node stops. Continuing could break a promise already made.
 - Each node uses a different seed, or their election timeouts would be the same.
+- A command has a size limit, so that a full message always fits in what gRPC accepts (4 MB).
 - An incomplete or invalid message is refused and does not stop the node.
 - A message from an unknown node, or for another node, is refused.
 - After the process pauses, missed ticks are not delivered in a burst, which would start
@@ -107,7 +108,7 @@ necessary. The simulator must cover it.
 - [x] 2. Limit the entries per message, in the core and the simulator.
 - [x] 3. Store the Raft state and log. *Rust: trait bounds.*
 - [x] 4. Exchange messages with gRPC. *Rust: build scripts, async traits, channels.*
-- [ ] 5. Run the node: clock, storage and transport together. *Rust: `select!` over several sources.*
+- [x] 5. Run the node: clock, storage and transport together. *Rust: `select!` over several sources.*
 - [ ] 6. Add the example and test real processes being killed.
 
 ## Example
